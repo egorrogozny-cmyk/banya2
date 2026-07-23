@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Калькулятор бани</title>
+    <script src="https://vk.com/js/api/xd_connection.js?2"></script>
+    <style>
+        /* ===== СТИЛИ (обновлены: "Прочие опции" без сетки, с flex) ===== */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #1A1A1A;
+            color: #1A1A1A;
+            padding: 16px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        .disclaimer-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            padding: 20px;
+        }
+        .disclaimer-box {
+            background: #fff;
+            max-width: 500px; width: 100%;
+            border-radius: 24px;
+            padding: 32px 28px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+        .disclaimer-box h2 { font-size: 24px; margin-bottom: 16px; color: #1A1A1A; }
+        .disclaimer-box p { font-size: 16px; line-height: 1.6; color: #333; margin-bottom: 24px; }
+        .disclaimer-box .btn {
+            background: #FFCC00;
+            color: #1A1A1A;
+            padding: 14px 40px;
+            border: none;
+            border-radius: 60px;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #C79A00;
+            transition: 0.15s;
+        }
+        .disclaimer-box .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #C79A00; }
+        .disclaimer-box .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #C79A00; }
+        .container {
+            max-width: 720px;
+            width: 100%;
+            background: #FFFFFF;
+            border-radius: 24px;
+            padding: 24px 20px 32px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+            margin: 0 auto;
+            position: relative;
+        }
+        h1 {
+            text-align: center;
+            font-size: 28px;
+            font-weight: 800;
+            color: #1A1A1A;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        h1 span { background: #FFCC00; padding: 0 12px; border-radius: 40px; line-height: 1.4; }
+        .subtitle { text-align: center; font-size: 16px; color: #555; margin-bottom: 24px; font-weight: 500; }
+        .step { display: none; animation: fade 0.3s ease; }
+        .step.active { display: block; }
+        @keyframes fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .question { font-size: 22px; font-weight: 700; color: #1A1A1A; margin-bottom: 18px; line-height: 1.3; }
+        .options, .options-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+        /* Стили для всех групп (и радио, и чекбоксы) */
+        .options label, .options-group label {
+            flex: 1 0 auto;
+            background: #F2F2F2;
+            padding: 14px 20px;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.2s;
+            border: 3px solid transparent;
+            font-size: 18px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #1A1A1A;
+            min-width: 120px;
+            justify-content: center;
+            user-select: none;
+        }
+        /* Для чекбоксов в "Прочие опции" делаем чуть меньше и выравниваем по левому краю */
+        .options-group.checkbox-group label {
+            flex: 1 1 calc(50% - 12px);
+            min-width: 140px;
+            justify-content: flex-start;
+            padding: 12px 16px;
+            border-radius: 40px;
+            font-size: 16px;
+        }
+        .options label:hover, .options-group label:hover { background: #E6E6E6; }
+        .options input[type="radio"],
+        .options input[type="checkbox"],
+        .options-group input[type="radio"],
+        .options-group input[type="checkbox"] {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+            pointer-events: none;
+        }
+        .options input:checked + label,
+        .options-group input:checked + label {
+            border-color: #FFCC00;
+            background: #FFF8E1;
+            box-shadow: 0 0 0 2px #FFCC00;
+        }
+        .options label .checkmark,
+        .options-group label .checkmark {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #999;
+            display: inline-block;
+            position: relative;
+            flex-shrink: 0;
+            background: white;
+        }
+        .options label input[type="radio"] + .checkmark,
+        .options-group label input[type="radio"] + .checkmark { border-radius: 50%; }
+        .options label input[type="checkbox"] + .checkmark,
+        .options-group label input[type="checkbox"] + .checkmark { border-radius: 4px; }
+        .options label .checkmark::after,
+        .options-group label .checkmark::after {
+            content: '';
+            position: absolute;
+            display: none;
+        }
+        .options input:checked + label .checkmark,
+        .options-group input:checked + label .checkmark { border-color: #FFCC00; }
+        .options input[type="radio"]:checked + label .checkmark::after,
+        .options-group input[type="radio"]:checked + label .checkmark::after {
+            display: block;
+            top: 4px;
+            left: 4px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #1A1A1A;
+        }
+        .options input[type="checkbox"]:checked + label .checkmark::after,
+        .options-group input[type="checkbox"]:checked + label .checkmark::after {
+            display: block;
+            top: 4px;
+            left: 8px;
+            width: 8px;
+            height: 14px;
+            border: solid #1A1A1A;
+            border-width: 0 3px 3px 0;
+            transform: rotate(45deg);
+            border-radius: 0;
+            background: transparent;
+        }
+        .category-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1A1A1A;
+            margin: 20px 0 10px;
+            border-bottom: 3px solid #FFCC00;
+            padding-bottom: 6px;
+        }
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 28px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            display: inline-block;
+            background: #1A1A1A;
+            color: #FFFFFF;
+            padding: 16px 34px;
+            border: none;
+            border-radius: 60px;
+            font-size: 20px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.15s;
+            text-align: center;
+            flex: 1 1 auto;
+            min-width: 120px;
+            box-shadow: 0 4px 0 #000;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #000; }
+        .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #000; }
+        .btn:disabled {
+            opacity: 0.4;
+            transform: none;
+            box-shadow: 0 4px 0 #000;
+            pointer-events: none;
+        }
+        .btn-back { background: #888; box-shadow: 0 4px 0 #555; }
+        .btn-yellow { background: #FFCC00; color: #1A1A1A; box-shadow: 0 4px 0 #C79A00; }
+        .btn-yellow:hover { background: #FFD633; }
+        .result-box {
+            background: #F9F9F9;
+            border-radius: 20px;
+            padding: 24px;
+            margin-top: 16px;
+            border: 2px solid #FFCC00;
+        }
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #E0E0E0;
+            font-size: 18px;
+        }
+        .result-row:last-child { border-bottom: none; }
+        .result-row .label { color: #555; font-weight: 500; }
+        .result-row .value { font-weight: 700; color: #1A1A1A; }
+        .result-row.total {
+            font-size: 26px;
+            font-weight: 800;
+            border-top: 3px solid #FFCC00;
+            margin-top: 12px;
+            padding-top: 16px;
+            border-bottom: none;
+        }
+        .result-row.total .value {
+            color: #1A1A1A;
+            background: #FFCC00;
+            padding: 0 16px;
+            border-radius: 40px;
+        }
+        .selected-options-list {
+            margin: 12px 0 8px;
+            font-size: 16px;
+            color: #333;
+        }
+        .selected-options-list span {
+            display: inline-block;
+            background: #FFCC00;
+            padding: 4px 14px;
+            border-radius: 40px;
+            margin: 3px 6px 3px 0;
+            font-weight: 600;
+            font-size: 15px;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 14px;
+            margin-top: 24px;
+            flex-wrap: wrap;
+        }
+        .action-buttons .btn {
+            flex: 1;
+            min-width: 140px;
+            font-size: 18px;
+            padding: 14px 20px;
+        }
+        .action-buttons .btn-share { background: #2D88FF; box-shadow: 0 4px 0 #1A5FB0; }
+        .action-buttons .btn-order { background: #FFCC00; color: #1A1A1A; box-shadow: 0 4px 0 #C79A00; }
+        .auth-warning {
+            background: #FFF3CD;
+            padding: 12px 18px;
+            border-radius: 12px;
+            color: #856404;
+            margin-bottom: 20px;
+            font-weight: 500;
+            text-align: center;
+            border: 2px solid #FFCC00;
+        }
+        .auth-warning .btn {
+            background: #FFCC00;
+            color: #1A1A1A;
+            box-shadow: 0 4px 0 #C79A00;
+            margin-top: 8px;
+            padding: 10px 24px;
+            font-size: 16px;
+        }
+        @media (max-width: 480px) {
+            .container { padding: 16px; }
+            .question { font-size: 20px; }
+            .options label, .options-group label { font-size: 16px; padding: 12px 16px; min-width: 100px; }
+            .btn { font-size: 18px; padding: 14px 20px; }
+            .result-row { font-size: 16px; }
+            .result-row.total { font-size: 22px; }
+            .options-group.checkbox-group label {
+                flex: 1 1 100%;
+                min-width: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ДИСКЛЕЙМЕР -->
+<div class="disclaimer-overlay" id="disclaimerOverlay">
+    <div class="disclaimer-box">
+        <h2>⚠️ Важно</h2>
+        <p>
+            Расчёт является <strong>предварительным и ориентировочным</strong>.<br>
+            Окончательная цена зависит от конкретной комплектации и согласовывается с менеджером.<br>
+            Данные не являются офертой. Актуальные цены уточняйте у менеджера.
+        </p>
+        <button class="btn" id="acceptDisclaimer">Принимаю</button>
+    </div>
+</div>
+
+<!-- ОСНОВНОЙ КОНТЕНТ -->
+<div class="container" id="app" style="display:none;">
+    <h1><span>🧮 Баня</span> Калькулятор</h1>
+    <div class="subtitle">Рассчитайте стоимость за 3 шага</div>
+
+    <div id="authStatus" class="auth-warning" style="display:none;">
+        <span>👋 Для отправки заявки и сохранения результатов войдите в аккаунт VK</span>
+        <br>
+        <button class="btn" id="loginBtn">Войти через VK</button>
+    </div>
+
+    <!-- Шаг 1 -->
+    <div class="step active" data-step="1">
+        <div class="question">1. Выберите серию</div>
+        <div class="options" id="seriesGroup">
+            <input type="radio" name="series" id="series_par" value="ПАР">
+            <label for="series_par">
+                <span class="checkmark"></span> ПАР
+                <span style="font-weight:400; font-size:0.9em; color:#555;">(односкатная)</span>
+            </label>
+            <input type="radio" name="series" id="series_megapar" value="МЕГАПАР">
+            <label for="series_megapar">
+                <span class="checkmark"></span> МЕГАПАР
+                <span style="font-weight:400; font-size:0.9em; color:#555;">(двускатная)</span>
+            </label>
+        </div>
+        <div class="nav">
+            <span></span>
+            <button class="btn" id="toStep2" disabled>Далее →</button>
+        </div>
+    </div>
+
+    <!-- Шаг 2 -->
+    <div class="step" data-step="2">
+        <div class="question">2. Размер бани</div>
+        <div class="options" id="sizeGroup"></div>
+        <div class="nav">
+            <button class="btn btn-back" id="backToStep1">← Назад</button>
+            <button class="btn" id="toStep3" disabled>Далее →</button>
+        </div>
+    </div>
+
+    <!-- Шаг 3 -->
+    <div class="step" data-step="3">
+        <div class="question">3. Дополнительные опции</div>
+        <div id="optionsContainer"></div>
+        <div class="nav">
+            <button class="btn btn-back" id="backToStep2">← Назад</button>
+            <button class="btn btn-yellow" id="toResult">Рассчитать →</button>
+        </div>
+    </div>
+
+    <!-- Шаг 4: результат -->
+    <div class="step" data-step="4">
+        <div class="question" style="font-size:24px;">✅ Ваша предварительная стоимость</div>
+        <div id="resultBox" class="result-box"></div>
+        <div class="action-buttons">
+            <button class="btn btn-share" id="shareBtn">Поделиться</button>
+            <button class="btn btn-order" id="orderBtn">Отправить заявку</button>
+        </div>
+        <div class="nav" style="margin-top:20px;">
+            <button class="btn btn-back" id="backToStep3">← Назад</button>
+            <button class="btn" id="resetBtn">Начать заново</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// ВЕСЬ КОД (без изменений, кроме рендера чекбоксов – убран класс prochie)
+// ============================================================
+document.addEventListener('DOMContentLoaded', function() {
+
+    // --------------------------------------------------------------
+    // 1. ДАННЫЕ (обновлённые названия)
+    // --------------------------------------------------------------
+    const basePrices = {
+        "ПАР_2х3": 145000,
+        "ПАР_2х4": 160000,
+        "ПАР_2х5": 185000,
+        "ПАР_2х6": 220000,
+        "ПАР_2,4х4": 190000,
+        "ПАР_2,4х5": 210000,
+        "ПАР_2,4х6": 245000,
+        "МЕГАПАР_2х4": 185000,
+        "МЕГАПАР_2х5": 223000,
+        "МЕГАПАР_2х6": 240000,
+        "МЕГАПАР_2,4х4": 215000,
+        "МЕГАПАР_2,4х5": 245000,
+        "МЕГАПАР_2,4х6": 275000,
+    };
+
+    const sizesBySeries = {
+        "ПАР": ["2х3", "2х4", "2х5", "2х6", "2,4х4", "2,4х5", "2,4х6"],
+        "МЕГАПАР": ["2х4", "2х5", "2х6", "2,4х4", "2,4х5", "2,4х6"]
+    };
+
+    const fixedOptions = {
+        "Печь ПБ-13 (замена)": 3500,
+        "Печь ПБ-11Б (замена)": 14500,
+        "Печь ПБ-33 (замена)": 19000,
+        "Бак 60 л (замена)": 1600,
+        "Топка с улицы/предбанника с экраном (доп. опция)": 18000,
+        "Площадка деревянная (доп. опция)": 4000,
+        "Электрика (2 светильника+розетка) (доп. опция)": 12000,
+        "Вентиляция сквозная (2 шт) (доп. опция)": 5000,
+        "Металлический слив с трапом (доп. опция)": 6000,
+        "Лавка и скамейка в парилке (доп. опция)": 6000,
+        "Дверь деревянная (замена)": 5500,
+        "Дверь пластиковая (замена)": 22500,
+        "Дверь металлическая (замена)": 27000,
+        "Дверь в парилку стеклянная матовая (замена)": 12000,
+    };
+
+    const sizeDependentOptions = {
+        "ПАР_2х3": {
+            "Вагонка АБ (замена)": 8000,
+            "Имитация бруса С (замена)": 4300,
+            "Имитация бруса АБ (замена)": 14700,
+            "Блок-хаус С (замена)": 6200,
+            "Блок-хаус АБ (замена)": 27000,
+            "Фасадная плитка (замена)": 38500,
+            "Кровля крашеный профнастил (замена)": 4500,
+            "Кровля гибкая черепица (замена)": 8500,
+            "Обшивка вагонкой АБ (замена)": 15700,
+            "Пол АБ 35 мм (замена)": 7400,
+            "Утепление предбанника 100 мм (доп. опция)": 14000,
+        },
+        "ПАР_2х4": {
+            "Вагонка АБ (замена)": 9500,
+            "Имитация бруса С (замена)": 5000,
+            "Имитация бруса АБ (замена)": 17500,
+            "Блок-хаус С (замена)": 7600,
+            "Блок-хаус АБ (замена)": 32000,
+            "Фасадная плитка (замена)": 46500,
+            "Кровля крашеный профнастил (замена)": 6000,
+            "Кровля гибкая черепица (замена)": 11000,
+            "Обшивка вагонкой АБ (замена)": 18000,
+            "Пол АБ 35 мм (замена)": 9800,
+            "Утепление предбанника 100 мм (доп. опция)": 14000,
+        },
+        "ПАР_2х5": {
+            "Вагонка АБ (замена)": 11200,
+            "Имитация бруса С (замена)": 6000,
+            "Имитация бруса АБ (замена)": 20800,
+            "Блок-хаус С (замена)": 8800,
+            "Блок-хаус АБ (замена)": 38000,
+            "Фасадная плитка (замена)": 54400,
+            "Кровля крашеный профнастил (замена)": 7500,
+            "Кровля гибкая черепица (замена)": 13500,
+            "Обшивка вагонкой АБ (замена)": 20800,
+            "Пол АБ 35 мм (замена)": 12300,
+            "Утепление предбанника 100 мм (доп. опция)": 16000,
+        },
+        "ПАР_2х6": {
+            "Вагонка АБ (замена)": 12800,
+            "Имитация бруса С (замена)": 7000,
+            "Имитация бруса АБ (замена)": 24000,
+            "Блок-хаус С (замена)": 10200,
+            "Блок-хаус АБ (замена)": 43500,
+            "Фасадная плитка (замена)": 62500,
+            "Кровля крашеный профнастил (замена)": 9000,
+            "Кровля гибкая черепица (замена)": 16500,
+            "Обшивка вагонкой АБ (замена)": 22500,
+            "Пол АБ 35 мм (замена)": 14700,
+            "Утепление предбанника 100 мм (доп. опция)": 19000,
+        },
+        "ПАР_2,4х4": {
+            "Вагонка АБ (замена)": 10500,
+            "Имитация бруса С (замена)": 5700,
+            "Имитация бруса АБ (замена)": 19600,
+            "Блок-хаус С (замена)": 8400,
+            "Блок-хаус АБ (замена)": 35900,
+            "Фасадная плитка (замена)": 51200,
+            "Кровля крашеный профнастил (замена)": 7500,
+            "Кровля гибкая черепица (замена)": 14000,
+            "Обшивка вагонкой АБ (замена)": 22000,
+            "Пол АБ 35 мм (замена)": 11800,
+            "Утепление предбанника 100 мм (доп. опция)": 16000,
+        },
+        "ПАР_2,4х5": {
+            "Вагонка АБ (замена)": 12200,
+            "Имитация бруса С (замена)": 6500,
+            "Имитация бруса АБ (замена)": 22600,
+            "Блок-хаус С (замена)": 9600,
+            "Блок-хаус АБ (замена)": 41500,
+            "Фасадная плитка (замена)": 59200,
+            "Кровля крашеный профнастил (замена)": 9500,
+            "Кровля гибкая черепица (замена)": 16500,
+            "Обшивка вагонкой АБ (замена)": 24000,
+            "Пол АБ 35 мм (замена)": 14800,
+            "Утепление предбанника 100 мм (доп. опция)": 20500,
+        },
+        "ПАР_2,4х6": {
+            "Вагонка АБ (замена)": 13800,
+            "Имитация бруса С (замена)": 7400,
+            "Имитация бруса АБ (замена)": 25700,
+            "Блок-хаус С (замена)": 11000,
+            "Блок-хаус АБ (замена)": 47000,
+            "Фасадная плитка (замена)": 67000,
+            "Кровля крашеный профнастил (замена)": 11000,
+            "Кровля гибкая черепица (замена)": 19500,
+            "Обшивка вагонкой АБ (замена)": 27500,
+            "Пол АБ 35 мм (замена)": 17700,
+            "Утепление предбанника 100 мм (доп. опция)": 24000,
+        },
+        "МЕГАПАР_2х4": {
+            "Вагонка АБ (замена)": 9500,
+            "Имитация бруса С (замена)": 5000,
+            "Имитация бруса АБ (замена)": 17500,
+            "Блок-хаус С (замена)": 7600,
+            "Блок-хаус АБ (замена)": 32000,
+            "Фасадная плитка (замена)": 46500,
+            "Кровля крашеный профнастил (замена)": 6000,
+            "Кровля гибкая черепица (замена)": 11000,
+            "Обшивка вагонкой АБ (замена)": 18000,
+            "Пол АБ 35 мм (замена)": 9800,
+            "Утепление предбанника 100 мм (доп. опция)": 14000,
+        },
+        "МЕГАПАР_2х5": {
+            "Вагонка АБ (замена)": 11200,
+            "Имитация бруса С (замена)": 6000,
+            "Имитация бруса АБ (замена)": 20800,
+            "Блок-хаус С (замена)": 8800,
+            "Блок-хаус АБ (замена)": 38000,
+            "Фасадная плитка (замена)": 54400,
+            "Кровля крашеный профнастил (замена)": 7500,
+            "Кровля гибкая черепица (замена)": 13500,
+            "Обшивка вагонкой АБ (замена)": 20800,
+            "Пол АБ 35 мм (замена)": 12300,
+            "Утепление предбанника 100 мм (доп. опция)": 16000,
+        },
+        "МЕГАПАР_2х6": {
+            "Вагонка АБ (замена)": 12800,
+            "Имитация бруса С (замена)": 7000,
+            "Имитация бруса АБ (замена)": 24000,
+            "Блок-хаус С (замена)": 10200,
+            "Блок-хаус АБ (замена)": 43500,
+            "Фасадная плитка (замена)": 62500,
+            "Кровля крашеный профнастил (замена)": 9000,
+            "Кровля гибкая черепица (замена)": 16500,
+            "Обшивка вагонкой АБ (замена)": 22500,
+            "Пол АБ 35 мм (замена)": 14700,
+            "Утепление предбанника 100 мм (доп. опция)": 19000,
+        },
+        "МЕГАПАР_2,4х4": {
+            "Вагонка АБ (замена)": 10500,
+            "Имитация бруса С (замена)": 5700,
+            "Имитация бруса АБ (замена)": 19600,
+            "Блок-хаус С (замена)": 8400,
+            "Блок-хаус АБ (замена)": 35900,
+            "Фасадная плитка (замена)": 51200,
+            "Кровля крашеный профнастил (замена)": 7500,
+            "Кровля гибкая черепица (замена)": 14000,
+            "Обшивка вагонкой АБ (замена)": 22000,
+            "Пол АБ 35 мм (замена)": 11800,
+            "Утепление предбанника 100 мм (доп. опция)": 16000,
+        },
+        "МЕГАПАР_2,4х5": {
+            "Вагонка АБ (замена)": 12200,
+            "Имитация бруса С (замена)": 6500,
+            "Имитация бруса АБ (замена)": 22600,
+            "Блок-хаус С (замена)": 9600,
+            "Блок-хаус АБ (замена)": 41500,
+            "Фасадная плитка (замена)": 59200,
+            "Кровля крашеный профнастил (замена)": 9500,
+            "Кровля гибкая черепица (замена)": 16500,
+            "Обшивка вагонкой АБ (замена)": 24000,
+            "Пол АБ 35 мм (замена)": 14800,
+            "Утепление предбанника 100 мм (доп. опция)": 20500,
+        },
+        "МЕГАПАР_2,4х6": {
+            "Вагонка АБ (замена)": 13800,
+            "Имитация бруса С (замена)": 7400,
+            "Имитация бруса АБ (замена)": 25700,
+            "Блок-хаус С (замена)": 11000,
+            "Блок-хаус АБ (замена)": 47000,
+            "Фасадная плитка (замена)": 67000,
+            "Кровля крашеный профнастил (замена)": 11000,
+            "Кровля гибкая черепица (замена)": 19500,
+            "Обшивка вагонкой АБ (замена)": 27500,
+            "Пол АБ 35 мм (замена)": 17700,
+            "Утепление предбанника 100 мм (доп. опция)": 24000,
+        },
+    };
+
+    // Структура радио-категорий
+    const radioCategories = [
+        {
+            id: 'exterior',
+            title: 'Наружная отделка',
+            options: [
+                { name: 'Вагонка С класса (базовая комплектация)', key: null, isBase: true },
+                { name: 'Вагонка АБ (замена)', key: 'Вагонка АБ (замена)' },
+                { name: 'Имитация бруса С (замена)', key: 'Имитация бруса С (замена)' },
+                { name: 'Имитация бруса АБ (замена)', key: 'Имитация бруса АБ (замена)' },
+                { name: 'Блок-хаус С (замена)', key: 'Блок-хаус С (замена)' },
+                { name: 'Блок-хаус АБ (замена)', key: 'Блок-хаус АБ (замена)' },
+                { name: 'Фасадная плитка (замена)', key: 'Фасадная плитка (замена)' }
+            ]
+        },
+        {
+            id: 'roof',
+            title: 'Кровля',
+            options: [
+                { name: 'Оцинкованный профнастил (базовая комплектация)', key: null, isBase: true },
+                { name: 'Кровля крашеный профнастил (замена)', key: 'Кровля крашеный профнастил (замена)' },
+                { name: 'Кровля гибкая черепица (замена)', key: 'Кровля гибкая черепица (замена)' }
+            ]
+        },
+        {
+            id: 'interior',
+            title: 'Внутренняя отделка (обшивка)',
+            options: [
+                { name: 'Обшивка вагонкой С класса (базовая комплектация)', key: null, isBase: true },
+                { name: 'Обшивка вагонкой АБ (замена)', key: 'Обшивка вагонкой АБ (замена)' }
+            ]
+        },
+        {
+            id: 'stove',
+            title: 'Печи и баки',
+            options: [
+                { name: 'Печь ПБ-10 (базовая комплектация)', key: null, isBase: true },
+                { name: 'Печь ПБ-13 (замена)', key: 'Печь ПБ-13 (замена)' },
+                { name: 'Печь ПБ-11Б (замена)', key: 'Печь ПБ-11Б (замена)' },
+                { name: 'Печь ПБ-33 (замена)', key: 'Печь ПБ-33 (замена)' }
+            ]
+        },
+        {
+            id: 'doors',
+            title: 'Двери',
+            options: [
+                { name: 'Дверь из вагонки (базовая комплектация)', key: null, isBase: true },
+                { name: 'Дверь деревянная (замена)', key: 'Дверь деревянная (замена)' },
+                { name: 'Дверь пластиковая (замена)', key: 'Дверь пластиковая (замена)' },
+                { name: 'Дверь металлическая (замена)', key: 'Дверь металлическая (замена)' },
+                { name: 'Дверь в парилку стеклянная матовая (замена)', key: 'Дверь в парилку стеклянная матовая (замена)' }
+            ]
+        },
+        {
+            id: 'tanks',
+            title: 'Бак для печи',
+            options: [
+                { name: 'Бак 40 л (базовая комплектация)', key: null, isBase: true },
+                { name: 'Бак 60 л (замена)', key: 'Бак 60 л (замена)' }
+            ]
+        }
+    ];
+
+    // Чекбоксы "Прочее" – названия уже с пояснениями
+    const checkboxItems = [
+        { name: 'Топка с улицы/предбанника с экраном (доп. опция)', key: 'Топка с улицы/предбанника с экраном (доп. опция)' },
+        { name: 'Площадка деревянная (доп. опция)', key: 'Площадка деревянная (доп. опция)' },
+        { name: 'Электрика (2 светильника+розетка) (доп. опция)', key: 'Электрика (2 светильника+розетка) (доп. опция)' },
+        { name: 'Вентиляция сквозная (2 шт) (доп. опция)', key: 'Вентиляция сквозная (2 шт) (доп. опция)' },
+        { name: 'Металлический слив с трапом (доп. опция)', key: 'Металлический слив с трапом (доп. опция)' },
+        { name: 'Пол АБ 35 мм (замена)', key: 'Пол АБ 35 мм (замена)' },
+        { name: 'Утепление предбанника 100 мм (доп. опция)', key: 'Утепление предбанника 100 мм (доп. опция)' },
+        { name: 'Лавка и скамейка в парилке (доп. опция)', key: 'Лавка и скамейка в парилке (доп. опция)' }
+    ];
+
+    // --------------------------------------------------------------
+    // 2. СОСТОЯНИЕ И ПЕРЕМЕННЫЕ
+    // --------------------------------------------------------------
+    let state = {
+        series: null,
+        size: null,
+        radioSelections: {},
+        checkboxSelections: []
+    };
+    let isAuth = false;
+    let isOptionsRendered = false;
+
+    // --------------------------------------------------------------
+    // 3. ФУНКЦИИ
+    // --------------------------------------------------------------
+    function goStep(step) {
+        document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+        document.querySelector(`.step[data-step="${step}"]`).classList.add('active');
+
+        if (step === 3 && !isOptionsRendered) {
+            renderOptions();
+            isOptionsRendered = true;
+        }
+        if (step === 4) {
+            calculateAndShowResult();
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderOptions() {
+        const container = document.getElementById('optionsContainer');
+        container.innerHTML = '';
+
+        // Инициализируем radioSelections
+        radioCategories.forEach(cat => {
+            const baseOption = cat.options.find(o => o.isBase) || cat.options[0];
+            if (!state.radioSelections[cat.id]) {
+                state.radioSelections[cat.id] = baseOption.name;
+            }
+        });
+
+        // Радио-категории
+        radioCategories.forEach(cat => {
+            const title = document.createElement('div');
+            title.className = 'category-title';
+            title.textContent = cat.title;
+            container.appendChild(title);
+
+            const group = document.createElement('div');
+            group.className = 'options-group';
+
+            cat.options.forEach((opt, idx) => {
+                const id = `radio_${cat.id}_${idx}`;
+                const input = document.createElement('input');
+                input.type = 'radio';
+                input.name = `radio_${cat.id}`;
+                input.id = id;
+                input.value = opt.name;
+                if (state.radioSelections[cat.id] === opt.name) {
+                    input.checked = true;
+                }
+                const label = document.createElement('label');
+                label.htmlFor = id;
+                const span = document.createElement('span');
+                span.className = 'checkmark';
+                label.appendChild(span);
+                label.appendChild(document.createTextNode(` ${opt.name}`));
+
+                group.appendChild(input);
+                group.appendChild(label);
+
+                input.addEventListener('change', function() {
+                    if (this.checked) {
+                        state.radioSelections[cat.id] = this.value;
+                    }
+                });
+            });
+            container.appendChild(group);
+        });
+
+        // Чекбоксы "Прочее" – теперь с классом checkbox-group для аккуратного выравнивания
+        const titleCheck = document.createElement('div');
+        titleCheck.className = 'category-title';
+        titleCheck.textContent = 'Прочие опции';
+        container.appendChild(titleCheck);
+
+        const groupCheck = document.createElement('div');
+        groupCheck.className = 'options-group checkbox-group';
+
+        checkboxItems.forEach((item, idx) => {
+            const id = `check_${idx}`;
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.id = id;
+            input.value = item.name;
+            const label = document.createElement('label');
+            label.htmlFor = id;
+            const span = document.createElement('span');
+            span.className = 'checkmark';
+            label.appendChild(span);
+            label.appendChild(document.createTextNode(` ${item.name}`));
+
+            groupCheck.appendChild(input);
+            groupCheck.appendChild(label);
+
+            if (state.checkboxSelections.includes(item.name)) {
+                input.checked = true;
+            }
+
+            input.addEventListener('change', function() {
+                if (this.checked) {
+                    if (!state.checkboxSelections.includes(this.value)) {
+                        state.checkboxSelections.push(this.value);
+                    }
+                } else {
+                    state.checkboxSelections = state.checkboxSelections.filter(v => v !== this.value);
+                }
+            });
+        });
+        container.appendChild(groupCheck);
+    }
+
+    function calculateAndShowResult() {
+        if (!state.series || !state.size) {
+            alert('Пожалуйста, выберите серию и размер бани.');
+            return;
+        }
+
+        const key = state.series + '_' + state.size;
+        const base = basePrices[key] || 0;
+        const baseWithMarkup = base * 1.1;
+
+        let radioSum = 0;
+        const selectedRadioNames = [];
+
+        radioCategories.forEach(cat => {
+            const selectedName = state.radioSelections[cat.id];
+            const opt = cat.options.find(o => o.name === selectedName);
+            if (opt && opt.key) {
+                let price = 0;
+                if (opt.key === 'Бак 60 л (замена)') {
+                    price = fixedOptions['Бак 60 л (замена)'] || 1600;
+                } else {
+                    price = sizeDependentOptions[key]?.[opt.key] || fixedOptions[opt.key] || 0;
+                }
+                radioSum += price;
+                selectedRadioNames.push(`${opt.name}`);
+            } else if (opt && opt.isBase) {
+                selectedRadioNames.push(`${opt.name}`);
+            } else {
+                selectedRadioNames.push('(не выбрано)');
+            }
+        });
+
+        let checkboxSum = 0;
+        const selectedCheckNames = [];
+        state.checkboxSelections.forEach(itemName => {
+            const found = checkboxItems.find(it => it.name === itemName);
+            if (found && found.key) {
+                const price = sizeDependentOptions[key]?.[found.key] || fixedOptions[found.key] || 0;
+                checkboxSum += price;
+                selectedCheckNames.push(`${found.name}`);
+            } else if (found) {
+                selectedCheckNames.push(`${found.name}`);
+            }
+        });
+
+        const total = baseWithMarkup + radioSum + checkboxSum;
+
+        const resultBox = document.getElementById('resultBox');
+        let optionsHtml = '';
+        const allSelected = [...selectedRadioNames, ...selectedCheckNames];
+        if (allSelected.length === 0 || allSelected.every(s => s === '(не выбрано)')) {
+            optionsHtml = '<div style="color:#888;">не выбраны дополнительные опции</div>';
+        } else {
+            optionsHtml = allSelected.map(name => `<span>${name}</span>`).join(' ');
+        }
+
+        resultBox.innerHTML = `
+            <div class="result-row"><span class="label">Серия</span><span class="value">${state.series}</span></div>
+            <div class="result-row"><span class="label">Размер</span><span class="value">${state.size}</span></div>
+            <div class="result-row"><span class="label">Стоимость бани</span><span class="value">${Math.round(baseWithMarkup).toLocaleString()} ₽</span></div>
+            <div style="margin-top:12px; font-weight:600; font-size:18px;">Дополнительные опции:</div>
+            <div class="selected-options-list">${optionsHtml}</div>
+            <div class="result-row" style="border-top:1px solid #ddd; margin-top:10px; padding-top:10px;">
+                <span class="label">Стоимость опций</span>
+                <span class="value">${Math.round(radioSum + checkboxSum).toLocaleString()} ₽</span>
+            </div>
+            <div class="result-row total">
+                <span class="label">Итого</span>
+                <span class="value">${Math.round(total).toLocaleString()} ₽</span>
+            </div>
+        `;
+    }
+
+    function generateResultText() {
+        if (!state.series || !state.size) return '';
+        const key = state.series + '_' + state.size;
+        const base = basePrices[key] || 0;
+        const baseWithMarkup = base * 1.1;
+        let radioText = '', checkboxText = '';
+        let radioSum = 0, checkboxSum = 0;
+
+        radioCategories.forEach(cat => {
+            const selectedName = state.radioSelections[cat.id];
+            const opt = cat.options.find(o => o.name === selectedName);
+            if (opt && opt.key) {
+                let price = 0;
+                if (opt.key === 'Бак 60 л (замена)') {
+                    price = fixedOptions['Бак 60 л (замена)'] || 1600;
+                } else {
+                    price = sizeDependentOptions[key]?.[opt.key] || fixedOptions[opt.key] || 0;
+                }
+                radioSum += price;
+                radioText += `${opt.name} — ${price.toLocaleString()} ₽\n`;
+            } else if (opt && opt.isBase) {
+                radioText += `${opt.name} (базовая)\n`;
+            }
+        });
+
+        state.checkboxSelections.forEach(itemName => {
+            const found = checkboxItems.find(it => it.name === itemName);
+            if (found && found.key) {
+                const price = sizeDependentOptions[key]?.[found.key] || fixedOptions[found.key] || 0;
+                checkboxSum += price;
+                checkboxText += `${found.name} — ${price.toLocaleString()} ₽\n`;
+            } else if (found) {
+                checkboxText += `${found.name} (базовая)\n`;
+            }
+        });
+
+        const total = baseWithMarkup + radioSum + checkboxSum;
+        let optionsText = radioText + checkboxText;
+        if (!optionsText) optionsText = 'не выбраны';
+        return `Серия: ${state.series}\nРазмер: ${state.size}\nСтоимость бани: ${Math.round(baseWithMarkup).toLocaleString()} ₽\nДополнительные опции:\n${optionsText}\nИтого: ${Math.round(total).toLocaleString()} ₽`;
+    }
+
+    function resetQuiz() {
+        state = {
+            series: null,
+            size: null,
+            radioSelections: {},
+            checkboxSelections: []
+        };
+        isOptionsRendered = false;
+        document.querySelectorAll('input[type="radio"]').forEach(el => el.checked = false);
+        document.querySelectorAll('input[type="checkbox"]').forEach(el => el.checked = false);
+        document.getElementById('toStep2').disabled = true;
+        document.getElementById('toStep3').disabled = true;
+        goStep(1);
+    }
+
+    // --------------------------------------------------------------
+    // 4. ОБРАБОТЧИК ДИСКЛЕЙМЕРА
+    // --------------------------------------------------------------
+    document.getElementById('acceptDisclaimer').addEventListener('click', function() {
+        document.getElementById('disclaimerOverlay').style.display = 'none';
+        document.getElementById('app').style.display = 'block';
+
+        VK.init(function() {
+            VK.api('users.get', { fields: 'id' }, function(data) {
+                if (data && data.response && data.response.length) {
+                    isAuth = true;
+                    document.getElementById('authStatus').style.display = 'none';
+                } else {
+                    isAuth = false;
+                    document.getElementById('authStatus').style.display = 'block';
+                }
+            });
+        }, function(err) {
+            document.getElementById('authStatus').style.display = 'none';
+        }, '5.131');
+
+        goStep(1);
+    });
+
+    // --------------------------------------------------------------
+    // 5. ОБРАБОТЧИКИ ШАГОВ 1 И 2
+    // --------------------------------------------------------------
+    document.querySelectorAll('input[name="series"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            state.series = this.value;
+            document.getElementById('toStep2').disabled = false;
+            const sizes = sizesBySeries[state.series] || [];
+            const sizeGroup = document.getElementById('sizeGroup');
+            sizeGroup.innerHTML = '';
+            sizes.forEach((sz, index) => {
+                const id = `size_${index}`;
+                const input = document.createElement('input');
+                input.type = 'radio';
+                input.name = 'size';
+                input.id = id;
+                input.value = sz;
+                const label = document.createElement('label');
+                label.htmlFor = id;
+                const span = document.createElement('span');
+                span.className = 'checkmark';
+                label.appendChild(span);
+                label.appendChild(document.createTextNode(` ${sz}`));
+                sizeGroup.appendChild(input);
+                sizeGroup.appendChild(label);
+
+                input.addEventListener('change', function() {
+                    state.size = this.value;
+                    document.getElementById('toStep3').disabled = false;
+                });
+            });
+            state.size = null;
+            document.getElementById('toStep3').disabled = true;
+        });
+    });
+
+    document.getElementById('toStep2').addEventListener('click', function() {
+        if (state.series) goStep(2);
+    });
+
+    document.getElementById('toStep3').addEventListener('click', function() {
+        if (state.size) goStep(3);
+    });
+
+    document.getElementById('toResult').addEventListener('click', function() {
+        if (!state.series || !state.size) {
+            alert('Пожалуйста, выберите серию и размер бани.');
+            return;
+        }
+        goStep(4);
+    });
+
+    // --------------------------------------------------------------
+    // 6. КНОПКИ "НАЗАД" И "НАЧАТЬ ЗАНОВО"
+    // --------------------------------------------------------------
+    document.getElementById('backToStep1').addEventListener('click', function() {
+        goStep(1);
+    });
+
+    document.getElementById('backToStep2').addEventListener('click', function() {
+        goStep(2);
+    });
+
+    document.getElementById('backToStep3').addEventListener('click', function() {
+        goStep(3);
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', function() {
+        resetQuiz();
+    });
+
+    // --------------------------------------------------------------
+    // 7. КНОПКИ "ПОДЕЛИТЬСЯ" И "ОТПРАВИТЬ ЗАЯВКУ"
+    // --------------------------------------------------------------
+    document.getElementById('shareBtn').addEventListener('click', function() {
+        const resultText = generateResultText();
+        if (!resultText) return;
+        VK.callMethod('share', { link: 'https://vk.com/app...', text: resultText });
+    });
+
+    document.getElementById('orderBtn').addEventListener('click', function() {
+        if (!isAuth) {
+            alert('Пожалуйста, войдите в свой аккаунт VK, чтобы отправить заявку.');
+            return;
+        }
+        const message = generateResultText();
+        if (!message) return;
+        const communityId = -123456789; // ЗАМЕНИТЕ НА ID ВАШЕГО СООБЩЕСТВА
+        VK.callMethod('showMessages', { peer_id: communityId, message: message + '\n\nОтправлено из калькулятора бани. Жду уточнений!' });
+    });
+
+    // --------------------------------------------------------------
+    // 8. КНОПКА ВХОДА
+    // --------------------------------------------------------------
+    document.getElementById('loginBtn').addEventListener('click', function() {
+        VK.Auth.login(function(response) {
+            if (response.session) {
+                isAuth = true;
+                document.getElementById('authStatus').style.display = 'none';
+            } else {
+                alert('Не удалось войти. Попробуйте ещё раз.');
+            }
+        }, VK.access.FRIENDS);
+    });
+
+}); // конец DOMContentLoaded
+</script>
+</body>
+</html>
