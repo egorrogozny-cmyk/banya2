@@ -490,10 +490,9 @@
 
 <script>
 // ============================================================
-// ФИНАЛЬНАЯ ВЕРСИЯ С VK BRIDGE
+// ИСПРАВЛЕННАЯ ВЕРСИЯ – ИНИЦИАЛИЗАЦИЯ В НАЧАЛЕ
 // ============================================================
 
-// Ждём полной загрузки DOM
 document.addEventListener('DOMContentLoaded', function() {
 
     // --------------------------------------------------------------
@@ -795,7 +794,7 @@ document.addEventListener('DOMContentLoaded', function() {
     let isOptionsRendered = false;
 
     // --------------------------------------------------------------
-    // 3. ФУНКЦИИ (без изменений)
+    // 3. ФУНКЦИИ
     // --------------------------------------------------------------
     function goStep(step) {
         document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
@@ -1034,7 +1033,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // --------------------------------------------------------------
     // 4. ИНИЦИАЛИЗАЦИЯ VK BRIDGE (ГЛАВНОЕ ИСПРАВЛЕНИЕ)
     // --------------------------------------------------------------
+    // Инициализируем сразу при загрузке, до дисклеймера
     function initVKBridge() {
+        // Проверяем, что VK Bridge доступен
         if (typeof vkBridge !== 'undefined') {
             return vkBridge.send('VKWebAppInit', {})
                 .then(() => {
@@ -1043,10 +1044,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 })
                 .catch(err => {
                     console.error('❌ Ошибка инициализации VK Bridge:', err);
-                    document.getElementById('authStatus').style.display = 'none';
+                    // Если ошибка, показываем предупреждение, но не блокируем приложение
+                    document.getElementById('authStatus').innerHTML = '⚠️ Ошибка инициализации. Перезагрузите страницу.';
+                    document.getElementById('authStatus').style.display = 'block';
                 });
         } else {
             console.warn('⚠️ VK Bridge не найден. Приложение запущено вне ВК.');
+            // Если вне ВК, просто скрываем предупреждение
             document.getElementById('authStatus').style.display = 'none';
             return Promise.resolve();
         }
@@ -1077,6 +1081,9 @@ document.addEventListener('DOMContentLoaded', function() {
             });
     }
 
+    // Вызываем инициализацию сразу
+    initVKBridge();
+
     // --------------------------------------------------------------
     // 5. ОБРАБОТЧИК ДИСКЛЕЙМЕРА
     // --------------------------------------------------------------
@@ -1084,10 +1091,12 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('disclaimerOverlay').style.display = 'none';
         document.getElementById('app').style.display = 'block';
 
-        // Инициализируем VK Bridge после того, как пользователь принял условия
-        initVKBridge().then(() => {
-            goStep(1);
-        });
+        // Если авторизация ещё не проверена, проверим (но она уже должна быть)
+        if (!isAuth && typeof vkBridge !== 'undefined') {
+            checkAuth();
+        }
+
+        goStep(1);
     });
 
     // --------------------------------------------------------------
@@ -1162,7 +1171,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // --------------------------------------------------------------
-    // 8. КНОПКИ "ПОДЕЛИТЬСЯ" И "ОТПРАВИТЬ ЗАЯВКУ" (ИСПРАВЛЕНЫ)
+    // 8. КНОПКИ "ПОДЕЛИТЬСЯ" И "ОТПРАВИТЬ ЗАЯВКУ"
     // --------------------------------------------------------------
     document.getElementById('shareBtn').addEventListener('click', function() {
         const resultText = generateResultText();
