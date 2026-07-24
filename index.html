@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Калькулятор бани</title>
+    <!-- Правильная библиотека VK Bridge -->
     <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
     <style>
         /* ===== ВСЕ СТИЛИ (без изменений) ===== */
@@ -490,13 +491,37 @@
 
 <script>
 // ============================================================
-// ИСПРАВЛЕННАЯ ВЕРСИЯ – ИНИЦИАЛИЗАЦИЯ В НАЧАЛЕ
+// ФИНАЛЬНЫЙ КОД – ПРАВИЛЬНАЯ ИНИЦИАЛИЗАЦИЯ VK BRIDGE
 // ============================================================
 
+// 1. ИНИЦИАЛИЗАЦИЯ СРАЗУ ПРИ ЗАГРУЗКЕ
 document.addEventListener('DOMContentLoaded', function() {
 
+    // Проверяем, что библиотека VK Bridge доступна
+    if (typeof vkBridge !== 'undefined') {
+        console.log('🔵 VK Bridge обнаружен, отправляем VKWebAppInit...');
+        
+        // Отправляем обязательное событие инициализации
+        vkBridge.send('VKWebAppInit', {})
+            .then(() => {
+                console.log('✅ VK Bridge инициализирован успешно');
+                // После успешной инициализации проверяем авторизацию
+                checkAuth();
+            })
+            .catch(error => {
+                console.error('❌ Ошибка инициализации VK Bridge:', error);
+                // Если ошибка, показываем предупреждение, но не блокируем приложение
+                document.getElementById('authStatus').innerHTML = '⚠️ Ошибка инициализации. Перезагрузите страницу.';
+                document.getElementById('authStatus').style.display = 'block';
+            });
+    } else {
+        console.warn('⚠️ VK Bridge не найден. Приложение запущено вне ВК.');
+        // Если вне ВК, просто скрываем предупреждение
+        document.getElementById('authStatus').style.display = 'none';
+    }
+
     // --------------------------------------------------------------
-    // 1. ДАННЫЕ (без изменений)
+    // 2. ДАННЫЕ (без изменений)
     // --------------------------------------------------------------
     const basePrices = {
         "ПАР_2х3": 145000,
@@ -782,7 +807,7 @@ document.addEventListener('DOMContentLoaded', function() {
     ];
 
     // --------------------------------------------------------------
-    // 2. СОСТОЯНИЕ
+    // 3. СОСТОЯНИЕ
     // --------------------------------------------------------------
     let state = {
         series: null,
@@ -794,7 +819,7 @@ document.addEventListener('DOMContentLoaded', function() {
     let isOptionsRendered = false;
 
     // --------------------------------------------------------------
-    // 3. ФУНКЦИИ
+    // 4. ФУНКЦИИ
     // --------------------------------------------------------------
     function goStep(step) {
         document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
@@ -1031,31 +1056,8 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // --------------------------------------------------------------
-    // 4. ИНИЦИАЛИЗАЦИЯ VK BRIDGE (ГЛАВНОЕ ИСПРАВЛЕНИЕ)
+    // 5. АВТОРИЗАЦИЯ
     // --------------------------------------------------------------
-    // Инициализируем сразу при загрузке, до дисклеймера
-    function initVKBridge() {
-        // Проверяем, что VK Bridge доступен
-        if (typeof vkBridge !== 'undefined') {
-            return vkBridge.send('VKWebAppInit', {})
-                .then(() => {
-                    console.log('✅ VK Bridge инициализирован успешно');
-                    return checkAuth();
-                })
-                .catch(err => {
-                    console.error('❌ Ошибка инициализации VK Bridge:', err);
-                    // Если ошибка, показываем предупреждение, но не блокируем приложение
-                    document.getElementById('authStatus').innerHTML = '⚠️ Ошибка инициализации. Перезагрузите страницу.';
-                    document.getElementById('authStatus').style.display = 'block';
-                });
-        } else {
-            console.warn('⚠️ VK Bridge не найден. Приложение запущено вне ВК.');
-            // Если вне ВК, просто скрываем предупреждение
-            document.getElementById('authStatus').style.display = 'none';
-            return Promise.resolve();
-        }
-    }
-
     function checkAuth() {
         if (typeof vkBridge === 'undefined') {
             isAuth = false;
@@ -1081,26 +1083,17 @@ document.addEventListener('DOMContentLoaded', function() {
             });
     }
 
-    // Вызываем инициализацию сразу
-    initVKBridge();
-
     // --------------------------------------------------------------
-    // 5. ОБРАБОТЧИК ДИСКЛЕЙМЕРА
+    // 6. ОБРАБОТЧИК ДИСКЛЕЙМЕРА
     // --------------------------------------------------------------
     document.getElementById('acceptDisclaimer').addEventListener('click', function() {
         document.getElementById('disclaimerOverlay').style.display = 'none';
         document.getElementById('app').style.display = 'block';
-
-        // Если авторизация ещё не проверена, проверим (но она уже должна быть)
-        if (!isAuth && typeof vkBridge !== 'undefined') {
-            checkAuth();
-        }
-
         goStep(1);
     });
 
     // --------------------------------------------------------------
-    // 6. ОБРАБОТЧИКИ ШАГОВ
+    // 7. ОБРАБОТЧИКИ ШАГОВ
     // --------------------------------------------------------------
     document.querySelectorAll('input[name="series"]').forEach(radio => {
         radio.addEventListener('change', function() {
@@ -1152,7 +1145,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // --------------------------------------------------------------
-    // 7. КНОПКИ "НАЗАД" И "НАЧАТЬ ЗАНОВО"
+    // 8. КНОПКИ "НАЗАД" И "НАЧАТЬ ЗАНОВО"
     // --------------------------------------------------------------
     document.getElementById('backToStep1').addEventListener('click', function() {
         goStep(1);
@@ -1171,7 +1164,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // --------------------------------------------------------------
-    // 8. КНОПКИ "ПОДЕЛИТЬСЯ" И "ОТПРАВИТЬ ЗАЯВКУ"
+    // 9. КНОПКИ "ПОДЕЛИТЬСЯ" И "ОТПРАВИТЬ ЗАЯВКУ"
     // --------------------------------------------------------------
     document.getElementById('shareBtn').addEventListener('click', function() {
         const resultText = generateResultText();
@@ -1199,7 +1192,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!message) return;
 
         // ⚠️ ЗАМЕНИТЕ -123456789 НА ОТРИЦАТЕЛЬНЫЙ ID ВАШЕЙ ГРУППЫ
-        const communityId = -1033191075;
+        const communityId = -123456789;
 
         if (typeof vkBridge !== 'undefined') {
             vkBridge.send('VKWebAppShowMessages', {
@@ -1214,7 +1207,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // --------------------------------------------------------------
-    // 9. КНОПКА ВХОДА
+    // 10. КНОПКА ВХОДА
     // --------------------------------------------------------------
     document.getElementById('loginBtn').addEventListener('click', function() {
         if (typeof vkBridge !== 'undefined') {
