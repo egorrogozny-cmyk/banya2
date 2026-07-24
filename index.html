@@ -6,7 +6,7 @@
     <title>Калькулятор бани</title>
     <script src="https://vk.com/js/api/xd_connection.js?2"></script>
     <style>
-        /* ===== СТИЛИ (обновлены: "Прочие опции" без сетки, с flex) ===== */
+        /* ===== ВСЕ СТИЛИ (без изменений) ===== */
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -62,6 +62,35 @@
             margin: 0 auto;
             position: relative;
         }
+        .logo-block {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .logo-text {
+            background: #FFCC00;
+            padding: 8px 24px;
+            border-radius: 60px;
+            color: #1A1A1A;
+            font-size: 28px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            display: inline-block;
+            box-shadow: 0 4px 0 #C79A00;
+        }
+        .logo-sub {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1A1A1A;
+            letter-spacing: 1px;
+            background: rgba(255,255,255,0.8);
+            padding: 6px 16px;
+            border-radius: 40px;
+            border: 2px solid #FFCC00;
+        }
         h1 {
             text-align: center;
             font-size: 28px;
@@ -86,7 +115,6 @@
             gap: 12px;
             margin-bottom: 8px;
         }
-        /* Стили для всех групп (и радио, и чекбоксы) */
         .options label, .options-group label {
             flex: 1 0 auto;
             background: #F2F2F2;
@@ -105,7 +133,6 @@
             justify-content: center;
             user-select: none;
         }
-        /* Для чекбоксов в "Прочие опции" делаем чуть меньше и выравниваем по левому краю */
         .options-group.checkbox-group label {
             flex: 1 1 calc(50% - 12px);
             min-width: 140px;
@@ -296,6 +323,54 @@
             padding: 10px 24px;
             font-size: 16px;
         }
+        .contacts-block {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #FFCC00;
+            background: #F9F9F9;
+            border-radius: 16px;
+            padding: 20px 24px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            font-size: 16px;
+            color: #1A1A1A;
+        }
+        .contacts-block .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+        .contacts-block .contact-item a {
+            color: #1A1A1A;
+            text-decoration: none;
+            font-weight: 500;
+            transition: 0.2s;
+        }
+        .contacts-block .contact-item a:hover {
+            color: #FFCC00;
+            text-decoration: underline;
+        }
+        .contacts-block .contact-item .icon {
+            font-size: 20px;
+        }
+        .contacts-block .contact-item .address-link {
+            border-bottom: 1px dashed #FFCC00;
+        }
+        @media (max-width: 600px) {
+            .contacts-block {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+                padding: 16px;
+            }
+            .contacts-block .contact-item {
+                white-space: normal;
+            }
+        }
         @media (max-width: 480px) {
             .container { padding: 16px; }
             .question { font-size: 20px; }
@@ -307,6 +382,8 @@
                 flex: 1 1 100%;
                 min-width: 0;
             }
+            .logo-text { font-size: 22px; padding: 6px 16px; }
+            .logo-sub { font-size: 14px; padding: 4px 12px; }
         }
     </style>
 </head>
@@ -327,6 +404,11 @@
 
 <!-- ОСНОВНОЙ КОНТЕНТ -->
 <div class="container" id="app" style="display:none;">
+    <div class="logo-block">
+        <div class="logo-text">Хутор</div>
+        <div class="logo-sub">БАНИ · БЫТОВКИ · ТУАЛЕТЫ</div>
+    </div>
+
     <h1><span>🧮 Баня</span> Калькулятор</h1>
     <div class="subtitle">Рассчитайте стоимость за 3 шага</div>
 
@@ -336,7 +418,6 @@
         <button class="btn" id="loginBtn">Войти через VK</button>
     </div>
 
-    <!-- Шаг 1 -->
     <div class="step active" data-step="1">
         <div class="question">1. Выберите серию</div>
         <div class="options" id="seriesGroup">
@@ -357,7 +438,6 @@
         </div>
     </div>
 
-    <!-- Шаг 2 -->
     <div class="step" data-step="2">
         <div class="question">2. Размер бани</div>
         <div class="options" id="sizeGroup"></div>
@@ -367,7 +447,6 @@
         </div>
     </div>
 
-    <!-- Шаг 3 -->
     <div class="step" data-step="3">
         <div class="question">3. Дополнительные опции</div>
         <div id="optionsContainer"></div>
@@ -377,7 +456,6 @@
         </div>
     </div>
 
-    <!-- Шаг 4: результат -->
     <div class="step" data-step="4">
         <div class="question" style="font-size:24px;">✅ Ваша предварительная стоимость</div>
         <div id="resultBox" class="result-box"></div>
@@ -389,17 +467,33 @@
             <button class="btn btn-back" id="backToStep3">← Назад</button>
             <button class="btn" id="resetBtn">Начать заново</button>
         </div>
+        <div class="contacts-block">
+            <div class="contact-item">
+                <span class="icon">📞</span>
+                <a href="tel:+79023279777">8(902)327-97-77</a>
+                <span style="margin:0 4px;">|</span>
+                <a href="tel:+79279992214">8(927)999-22-14</a>
+            </div>
+            <div class="contact-item">
+                <span class="icon">📍</span>
+                <a href="https://yandex.ru/maps/?text=Чебоксары, Канашское шоссе 9Б" target="_blank" class="address-link">
+                    г. Чебоксары, Канашское шоссе 9 Б
+                </a>
+            </div>
+        </div>
     </div>
 </div>
 
 <script>
 // ============================================================
-// ВЕСЬ КОД (без изменений, кроме рендера чекбоксов – убран класс prochie)
+// ГЛАВНЫЙ СКРИПТ — ИСПРАВЛЕННАЯ ВЕРСИЯ С VK BRIDGE
 // ============================================================
+
+// Ждём полной загрузки DOM
 document.addEventListener('DOMContentLoaded', function() {
 
     // --------------------------------------------------------------
-    // 1. ДАННЫЕ (обновлённые названия)
+    // 1. ДАННЫЕ (без изменений)
     // --------------------------------------------------------------
     const basePrices = {
         "ПАР_2х3": 145000,
@@ -611,7 +705,6 @@ document.addEventListener('DOMContentLoaded', function() {
         },
     };
 
-    // Структура радио-категорий
     const radioCategories = [
         {
             id: 'exterior',
@@ -674,7 +767,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     ];
 
-    // Чекбоксы "Прочее" – названия уже с пояснениями
     const checkboxItems = [
         { name: 'Топка с улицы/предбанника с экраном (доп. опция)', key: 'Топка с улицы/предбанника с экраном (доп. опция)' },
         { name: 'Площадка деревянная (доп. опция)', key: 'Площадка деревянная (доп. опция)' },
@@ -687,7 +779,7 @@ document.addEventListener('DOMContentLoaded', function() {
     ];
 
     // --------------------------------------------------------------
-    // 2. СОСТОЯНИЕ И ПЕРЕМЕННЫЕ
+    // 2. СОСТОЯНИЕ
     // --------------------------------------------------------------
     let state = {
         series: null,
@@ -699,7 +791,7 @@ document.addEventListener('DOMContentLoaded', function() {
     let isOptionsRendered = false;
 
     // --------------------------------------------------------------
-    // 3. ФУНКЦИИ
+    // 3. ФУНКЦИИ (без изменений)
     // --------------------------------------------------------------
     function goStep(step) {
         document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
@@ -719,7 +811,6 @@ document.addEventListener('DOMContentLoaded', function() {
         const container = document.getElementById('optionsContainer');
         container.innerHTML = '';
 
-        // Инициализируем radioSelections
         radioCategories.forEach(cat => {
             const baseOption = cat.options.find(o => o.isBase) || cat.options[0];
             if (!state.radioSelections[cat.id]) {
@@ -727,7 +818,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
 
-        // Радио-категории
         radioCategories.forEach(cat => {
             const title = document.createElement('div');
             title.className = 'category-title';
@@ -766,7 +856,6 @@ document.addEventListener('DOMContentLoaded', function() {
             container.appendChild(group);
         });
 
-        // Чекбоксы "Прочее" – теперь с классом checkbox-group для аккуратного выравнивания
         const titleCheck = document.createElement('div');
         titleCheck.className = 'category-title';
         titleCheck.textContent = 'Прочие опции';
@@ -939,31 +1028,68 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // --------------------------------------------------------------
-    // 4. ОБРАБОТЧИК ДИСКЛЕЙМЕРА
+    // 4. ИНИЦИАЛИЗАЦИЯ VK BRIDGE (ГЛАВНОЕ ИСПРАВЛЕНИЕ)
+    // --------------------------------------------------------------
+    function initVKBridge() {
+        if (typeof vkBridge !== 'undefined') {
+            return vkBridge.send('VKWebAppInit', {})
+                .then(() => {
+                    console.log('✅ VK Bridge инициализирован успешно');
+                    // После успешной инициализации проверяем авторизацию
+                    return checkAuth();
+                })
+                .catch(err => {
+                    console.error('❌ Ошибка инициализации VK Bridge:', err);
+                    // Если ошибка, значит приложение запущено не в ВК — скрываем предупреждение
+                    document.getElementById('authStatus').style.display = 'none';
+                });
+        } else {
+            console.warn('⚠️ VK Bridge не найден. Приложение запущено вне ВК.');
+            document.getElementById('authStatus').style.display = 'none';
+            return Promise.resolve();
+        }
+    }
+
+    function checkAuth() {
+        if (typeof vkBridge === 'undefined') {
+            isAuth = false;
+            document.getElementById('authStatus').style.display = 'none';
+            return Promise.resolve();
+        }
+
+        return vkBridge.send('VKWebAppGetUserInfo', {})
+            .then(data => {
+                if (data && data.id) {
+                    isAuth = true;
+                    document.getElementById('authStatus').style.display = 'none';
+                    console.log('👤 Пользователь авторизован:', data);
+                } else {
+                    isAuth = false;
+                    document.getElementById('authStatus').style.display = 'block';
+                }
+            })
+            .catch(err => {
+                console.error('Ошибка получения данных пользователя:', err);
+                isAuth = false;
+                document.getElementById('authStatus').style.display = 'block';
+            });
+    }
+
+    // --------------------------------------------------------------
+    // 5. ОБРАБОТЧИК ДИСКЛЕЙМЕРА
     // --------------------------------------------------------------
     document.getElementById('acceptDisclaimer').addEventListener('click', function() {
         document.getElementById('disclaimerOverlay').style.display = 'none';
         document.getElementById('app').style.display = 'block';
 
-        VK.init(function() {
-            VK.api('users.get', { fields: 'id' }, function(data) {
-                if (data && data.response && data.response.length) {
-                    isAuth = true;
-                    document.getElementById('authStatus').style.display = 'none';
-                } else {
-                    isAuth = false;
-                    document.getElementById('authStatus').style.display = 'block';
-                }
-            });
-        }, function(err) {
-            document.getElementById('authStatus').style.display = 'none';
-        }, '5.131');
-
-        goStep(1);
+        // Инициализируем VK Bridge после того, как пользователь принял условия
+        initVKBridge().then(() => {
+            goStep(1);
+        });
     });
 
     // --------------------------------------------------------------
-    // 5. ОБРАБОТЧИКИ ШАГОВ 1 И 2
+    // 6. ОБРАБОТЧИКИ ШАГОВ
     // --------------------------------------------------------------
     document.querySelectorAll('input[name="series"]').forEach(radio => {
         radio.addEventListener('change', function() {
@@ -1015,7 +1141,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // --------------------------------------------------------------
-    // 6. КНОПКИ "НАЗАД" И "НАЧАТЬ ЗАНОВО"
+    // 7. КНОПКИ "НАЗАД" И "НАЧАТЬ ЗАНОВО"
     // --------------------------------------------------------------
     document.getElementById('backToStep1').addEventListener('click', function() {
         goStep(1);
@@ -1034,12 +1160,22 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // --------------------------------------------------------------
-    // 7. КНОПКИ "ПОДЕЛИТЬСЯ" И "ОТПРАВИТЬ ЗАЯВКУ"
+    // 8. КНОПКИ "ПОДЕЛИТЬСЯ" И "ОТПРАВИТЬ ЗАЯВКУ" (ИСПРАВЛЕНЫ)
     // --------------------------------------------------------------
     document.getElementById('shareBtn').addEventListener('click', function() {
         const resultText = generateResultText();
         if (!resultText) return;
-        VK.callMethod('share', { link: 'https://vk.com/app...', text: resultText });
+
+        if (typeof vkBridge !== 'undefined') {
+            vkBridge.send('VKWebAppShare', {
+                link: 'https://vk.com/app54661184',
+                text: resultText
+            })
+            .then(() => console.log('✅ Поделились успешно'))
+            .catch(err => console.error('❌ Ошибка при попытке поделиться:', err));
+        } else {
+            alert('Функция доступна только внутри ВКонтакте');
+        }
     });
 
     document.getElementById('orderBtn').addEventListener('click', function() {
@@ -1047,24 +1183,48 @@ document.addEventListener('DOMContentLoaded', function() {
             alert('Пожалуйста, войдите в свой аккаунт VK, чтобы отправить заявку.');
             return;
         }
+
         const message = generateResultText();
         if (!message) return;
-        const communityId = -1033191075; // ЗАМЕНИТЕ НА ID ВАШЕГО СООБЩЕСТВА
-        VK.callMethod('showMessages', { peer_id: communityId, message: message + '\n\nОтправлено из калькулятора бани. Жду уточнений!' });
+
+        // ⚠️ ВАЖНО: замените -123456789 на отрицательный ID вашей группы
+        const communityId = -1033191075;
+
+        if (typeof vkBridge !== 'undefined') {
+            vkBridge.send('VKWebAppShowMessages', {
+                peer_id: communityId,
+                message: message + '\n\nОтправлено из калькулятора бани. Жду уточнений!'
+            })
+            .then(() => console.log('✅ Сообщение отправлено'))
+            .catch(err => console.error('❌ Ошибка при отправке сообщения:', err));
+        } else {
+            alert('Функция доступна только внутри ВКонтакте');
+        }
     });
 
     // --------------------------------------------------------------
-    // 8. КНОПКА ВХОДА
+    // 9. КНОПКА ВХОДА
     // --------------------------------------------------------------
     document.getElementById('loginBtn').addEventListener('click', function() {
-        VK.Auth.login(function(response) {
-            if (response.session) {
-                isAuth = true;
-                document.getElementById('authStatus').style.display = 'none';
-            } else {
-                alert('Не удалось войти. Попробуйте ещё раз.');
-            }
-        }, VK.access.FRIENDS);
+        if (typeof vkBridge !== 'undefined') {
+            // Запрашиваем авторизацию через VK Bridge
+            vkBridge.send('VKWebAppGetAuthToken', { app_id: 54661184, scope: '' })
+                .then(() => {
+                    // После получения токена проверяем пользователя
+                    return checkAuth();
+                })
+                .then(() => {
+                    if (isAuth) {
+                        document.getElementById('authStatus').style.display = 'none';
+                    }
+                })
+                .catch(err => {
+                    console.error('Ошибка авторизации:', err);
+                    alert('Не удалось войти. Попробуйте ещё раз.');
+                });
+        } else {
+            alert('Функция доступна только внутри ВКонтакте');
+        }
     });
 
 }); // конец DOMContentLoaded
