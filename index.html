@@ -7,7 +7,7 @@
     <!-- Правильная библиотека VK Bridge -->
     <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
     <style>
-        /* ===== ВСЕ СТИЛИ (без изменений) ===== */
+        /* ===== ВСЕ СТИЛИ ===== */
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -305,6 +305,8 @@
             padding: 14px 20px;
         }
         .action-buttons .btn-share { background: #2D88FF; box-shadow: 0 4px 0 #1A5FB0; }
+        .action-buttons .btn-copy { background: #6c757d; box-shadow: 0 4px 0 #495057; }
+        .action-buttons .btn-copy:hover { background: #5a6268; }
         .action-buttons .btn-order { background: #FFCC00; color: #1A1A1A; box-shadow: 0 4px 0 #C79A00; }
         .auth-warning {
             background: #FFF3CD;
@@ -466,6 +468,7 @@
         <div id="resultBox" class="result-box"></div>
         <div class="action-buttons">
             <button class="btn btn-share" id="shareBtn">Поделиться</button>
+            <button class="btn btn-copy" id="copyBtn">Скопировать результат</button>
             <button class="btn btn-order" id="orderBtn">Отправить заявку</button>
         </div>
         <div class="nav" style="margin-top:20px;">
@@ -491,7 +494,7 @@
 
 <script>
 // ============================================================
-// ФИНАЛЬНЫЙ КОД – ПРАВИЛЬНАЯ ИНИЦИАЛИЗАЦИЯ VK BRIDGE
+// ФИНАЛЬНЫЙ КОД – С РАЗДЕЛЁННЫМИ ДВЕРЯМИ И УЛУЧШЕННОЙ КНОПКОЙ ЗАЯВКИ
 // ============================================================
 
 // 1. ИНИЦИАЛИЗАЦИЯ СРАЗУ ПРИ ЗАГРУЗКЕ
@@ -510,18 +513,16 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .catch(error => {
                 console.error('❌ Ошибка инициализации VK Bridge:', error);
-                // Если ошибка, показываем предупреждение, но не блокируем приложение
                 document.getElementById('authStatus').innerHTML = '⚠️ Ошибка инициализации. Перезагрузите страницу.';
                 document.getElementById('authStatus').style.display = 'block';
             });
     } else {
         console.warn('⚠️ VK Bridge не найден. Приложение запущено вне ВК.');
-        // Если вне ВК, просто скрываем предупреждение
         document.getElementById('authStatus').style.display = 'none';
     }
 
     // --------------------------------------------------------------
-    // 2. ДАННЫЕ (без изменений)
+    // 2. ДАННЫЕ
     // --------------------------------------------------------------
     const basePrices = {
         "ПАР_2х3": 145000,
@@ -733,6 +734,7 @@ document.addEventListener('DOMContentLoaded', function() {
         },
     };
 
+    // ===== РАЗДЕЛЯЕМ КАТЕГОРИЮ "ДВЕРИ" НА ДВЕ =====
     const radioCategories = [
         {
             id: 'exterior',
@@ -774,15 +776,24 @@ document.addEventListener('DOMContentLoaded', function() {
                 { name: 'Печь ПБ-33 (замена)', key: 'Печь ПБ-33 (замена)' }
             ]
         },
+        // Входная дверь
         {
-            id: 'doors',
-            title: 'Двери',
+            id: 'entrance_door',
+            title: 'Входная дверь',
             options: [
                 { name: 'Дверь из вагонки (базовая комплектация)', key: null, isBase: true },
                 { name: 'Дверь деревянная (замена)', key: 'Дверь деревянная (замена)' },
                 { name: 'Дверь пластиковая (замена)', key: 'Дверь пластиковая (замена)' },
-                { name: 'Дверь металлическая (замена)', key: 'Дверь металлическая (замена)' },
-                { name: 'Дверь в парилку стеклянная матовая (замена)', key: 'Дверь в парилку стеклянная матовая (замена)' }
+                { name: 'Дверь металлическая (замена)', key: 'Дверь металлическая (замена)' }
+            ]
+        },
+        // Дверь в парную
+        {
+            id: 'sauna_door',
+            title: 'Дверь в парную',
+            options: [
+                { name: 'Дверь из вагонки (базовая комплектация)', key: null, isBase: true },
+                { name: 'Стеклянная матовая (замена)', key: 'Дверь в парилку стеклянная матовая (замена)' }
             ]
         },
         {
@@ -1040,6 +1051,68 @@ document.addEventListener('DOMContentLoaded', function() {
         return `Серия: ${state.series}\nРазмер: ${state.size}\nСтоимость бани: ${Math.round(baseWithMarkup).toLocaleString()} ₽\nДополнительные опции:\n${optionsText}\nИтого: ${Math.round(total).toLocaleString()} ₽`;
     }
 
+    // Вспомогательная функция для копирования (fallback)
+    function copyTextFallback(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text)
+                .then(() => {
+                    alert('✅ Результат скопирован в буфер обмена!');
+                })
+                .catch(() => {
+                    // fallback через textarea
+                    const textarea = document.createElement('textarea');
+                    textarea.value = text;
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    try {
+                        document.execCommand('copy');
+                        alert('✅ Результат скопирован в буфер обмена!');
+                    } catch (err) {
+                        alert('❌ Не удалось скопировать. Пожалуйста, скопируйте текст вручную:\n\n' + text);
+                    }
+                    document.body.removeChild(textarea);
+                });
+        } else {
+            // старые браузеры
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                alert('✅ Результат скопирован в буфер обмена!');
+            } catch (err) {
+                alert('❌ Не удалось скопировать. Пожалуйста, скопируйте текст вручную:\n\n' + text);
+            }
+            document.body.removeChild(textarea);
+        }
+    }
+
+    function sendOrderMessage(message) {
+        // ID получателя: ваш личный ID (заявки приходят в личные сообщения)
+        const recipientId = 1033191075; // ваш ID
+
+        if (typeof vkBridge !== 'undefined') {
+            vkBridge.send('VKWebAppShowMessages', {
+                peer_id: recipientId,
+                message: message + '\n\nОтправлено из калькулятора бани. Жду уточнений!'
+            })
+            .then(() => {
+                console.log('✅ Сообщение отправлено');
+                // Также копируем текст на всякий случай
+                copyTextFallback(message);
+            })
+            .catch(err => {
+                console.error('❌ Ошибка при отправке сообщения:', err);
+                alert('Не удалось отправить сообщение. Попробуйте скопировать результат вручную.');
+                copyTextFallback(message);
+            });
+        } else {
+            alert('Функция доступна только внутри ВКонтакте. Скопируйте результат вручную.');
+            copyTextFallback(message);
+        }
+    }
+
     function resetQuiz() {
         state = {
             series: null,
@@ -1164,7 +1237,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // --------------------------------------------------------------
-    // 9. КНОПКИ "ПОДЕЛИТЬСЯ" И "ОТПРАВИТЬ ЗАЯВКУ"
+    // 9. КНОПКИ "ПОДЕЛИТЬСЯ", "СКОПИРОВАТЬ РЕЗУЛЬТАТ", "ОТПРАВИТЬ ЗАЯВКУ"
     // --------------------------------------------------------------
     document.getElementById('shareBtn').addEventListener('click', function() {
         const resultText = generateResultText();
@@ -1182,28 +1255,58 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
+    document.getElementById('copyBtn').addEventListener('click', function() {
+        const resultText = generateResultText();
+        if (!resultText) {
+            alert('Сначала рассчитайте стоимость.');
+            return;
+        }
+        copyTextFallback(resultText);
+    });
+
     document.getElementById('orderBtn').addEventListener('click', function() {
-        if (!isAuth) {
-            alert('Пожалуйста, войдите в свой аккаунт VK, чтобы отправить заявку.');
+        const resultText = generateResultText();
+        if (!resultText) {
+            alert('Сначала рассчитайте стоимость.');
             return;
         }
 
-        const message = generateResultText();
-        if (!message) return;
-
-        // ⚠️ ЗАМЕНИТЕ -123456789 НА ОТРИЦАТЕЛЬНЫЙ ID ВАШЕЙ ГРУППЫ
-        const communityId = -123456789;
-
-        if (typeof vkBridge !== 'undefined') {
-            vkBridge.send('VKWebAppShowMessages', {
-                peer_id: communityId,
-                message: message + '\n\nОтправлено из калькулятора бани. Жду уточнений!'
-            })
-            .then(() => console.log('✅ Сообщение отправлено'))
-            .catch(err => console.error('❌ Ошибка при отправке сообщения:', err));
-        } else {
-            alert('Функция доступна только внутри ВКонтакте');
+        // Проверяем авторизацию
+        if (!isAuth) {
+            const userChoice = confirm(
+                'Вы не авторизованы в ВК. Хотите войти, чтобы отправить заявку через сообщения?\n\n' +
+                'Нажмите "ОК" — войти и отправить заявку.\n' +
+                'Нажмите "Отмена" — скопировать результат и отправить позже.'
+            );
+            if (userChoice) {
+                if (typeof vkBridge !== 'undefined') {
+                    vkBridge.send('VKWebAppGetAuthToken', { app_id: 54661184, scope: '' })
+                        .then(() => {
+                            return checkAuth();
+                        })
+                        .then(() => {
+                            if (isAuth) {
+                                document.getElementById('authStatus').style.display = 'none';
+                                sendOrderMessage(resultText);
+                            } else {
+                                alert('Не удалось войти. Попробуйте ещё раз или скопируйте результат.');
+                            }
+                        })
+                        .catch(err => {
+                            console.error('Ошибка авторизации:', err);
+                            alert('Не удалось войти. Попробуйте ещё раз или скопируйте результат.');
+                        });
+                } else {
+                    alert('Функция доступна только внутри ВКонтакте.');
+                }
+            } else {
+                copyTextFallback(resultText);
+            }
+            return;
         }
+
+        // Если авторизован, отправляем
+        sendOrderMessage(resultText);
     });
 
     // --------------------------------------------------------------
