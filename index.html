@@ -4,10 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Калькулятор бани</title>
-    <!-- Правильная библиотека VK Bridge -->
     <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
     <style>
-        /* ===== ВСЕ СТИЛИ ===== */
+        /* ===== СТИЛИ (без изменений) ===== */
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -497,18 +496,14 @@
 // ФИНАЛЬНЫЙ КОД – С РАЗДЕЛЁННЫМИ ДВЕРЯМИ И УЛУЧШЕННОЙ КНОПКОЙ ЗАЯВКИ
 // ============================================================
 
-// 1. ИНИЦИАЛИЗАЦИЯ СРАЗУ ПРИ ЗАГРУЗКЕ
 document.addEventListener('DOMContentLoaded', function() {
 
-    // Проверяем, что библиотека VK Bridge доступна
+    // Инициализация VK Bridge
     if (typeof vkBridge !== 'undefined') {
         console.log('🔵 VK Bridge обнаружен, отправляем VKWebAppInit...');
-        
-        // Отправляем обязательное событие инициализации
         vkBridge.send('VKWebAppInit', {})
             .then(() => {
                 console.log('✅ VK Bridge инициализирован успешно');
-                // После успешной инициализации проверяем авторизацию
                 checkAuth();
             })
             .catch(error => {
@@ -1088,8 +1083,8 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    // ===== ИСПРАВЛЕННАЯ ФУНКЦИЯ ОТПРАВКИ ЗАЯВКИ =====
     function sendOrderMessage(message) {
-        // ID получателя: ваш личный ID (заявки приходят в личные сообщения)
         const recipientId = 1033191075; // ваш ID
 
         if (typeof vkBridge !== 'undefined') {
@@ -1099,12 +1094,13 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .then(() => {
                 console.log('✅ Сообщение отправлено');
-                // Также копируем текст на всякий случай
+                // Копируем результат на всякий случай
                 copyTextFallback(message);
             })
             .catch(err => {
                 console.error('❌ Ошибка при отправке сообщения:', err);
-                alert('Не удалось отправить сообщение. Попробуйте скопировать результат вручную.');
+                // Вместо тревожного сообщения показываем, что результат скопирован
+                alert('Не удалось автоматически отправить сообщение. Результат скопирован в буфер обмена. Отправьте его нам вручную.');
                 copyTextFallback(message);
             });
         } else {
