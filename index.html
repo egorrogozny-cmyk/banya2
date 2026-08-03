@@ -306,7 +306,6 @@
         .action-buttons .btn-share { background: #2D88FF; box-shadow: 0 4px 0 #1A5FB0; }
         .action-buttons .btn-copy { background: #6c757d; box-shadow: 0 4px 0 #495057; }
         .action-buttons .btn-copy:hover { background: #5a6268; }
-        .action-buttons .btn-order { background: #FFCC00; color: #1A1A1A; box-shadow: 0 4px 0 #C79A00; }
         .auth-warning {
             background: #FFF3CD;
             padding: 12px 18px;
@@ -468,7 +467,6 @@
         <div class="action-buttons">
             <button class="btn btn-share" id="shareBtn">Поделиться</button>
             <button class="btn btn-copy" id="copyBtn">Скопировать результат</button>
-            <button class="btn btn-order" id="orderBtn">Отправить заявку</button>
         </div>
         <div class="nav" style="margin-top:20px;">
             <button class="btn btn-back" id="backToStep3">← Назад</button>
@@ -493,7 +491,7 @@
 
 <script>
 // ============================================================
-// ФИНАЛЬНЫЙ КОД – С РАЗДЕЛЁННЫМИ ДВЕРЯМИ И УЛУЧШЕННОЙ КНОПКОЙ ЗАЯВКИ
+// ФИНАЛЬНЫЙ КОД – БЕЗ КНОПКИ «ОТПРАВИТЬ ЗАЯВКУ»
 // ============================================================
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -1083,32 +1081,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // ===== ИСПРАВЛЕННАЯ ФУНКЦИЯ ОТПРАВКИ ЗАЯВКИ =====
-    function sendOrderMessage(message) {
-        const recipientId = 1033191075; // ваш ID
-
-        if (typeof vkBridge !== 'undefined') {
-            vkBridge.send('VKWebAppShowMessages', {
-                peer_id: recipientId,
-                message: message + '\n\nОтправлено из калькулятора бани. Жду уточнений!'
-            })
-            .then(() => {
-                console.log('✅ Сообщение отправлено');
-                // Копируем результат на всякий случай
-                copyTextFallback(message);
-            })
-            .catch(err => {
-                console.error('❌ Ошибка при отправке сообщения:', err);
-                // Вместо тревожного сообщения показываем, что результат скопирован
-                alert('Не удалось автоматически отправить сообщение. Результат скопирован в буфер обмена. Отправьте его нам вручную.');
-                copyTextFallback(message);
-            });
-        } else {
-            alert('Функция доступна только внутри ВКонтакте. Скопируйте результат вручную.');
-            copyTextFallback(message);
-        }
-    }
-
     function resetQuiz() {
         state = {
             series: null,
@@ -1233,7 +1205,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // --------------------------------------------------------------
-    // 9. КНОПКИ "ПОДЕЛИТЬСЯ", "СКОПИРОВАТЬ РЕЗУЛЬТАТ", "ОТПРАВИТЬ ЗАЯВКУ"
+    // 9. КНОПКИ "ПОДЕЛИТЬСЯ" И "СКОПИРОВАТЬ РЕЗУЛЬТАТ"
     // --------------------------------------------------------------
     document.getElementById('shareBtn').addEventListener('click', function() {
         const resultText = generateResultText();
@@ -1260,53 +1232,8 @@ document.addEventListener('DOMContentLoaded', function() {
         copyTextFallback(resultText);
     });
 
-    document.getElementById('orderBtn').addEventListener('click', function() {
-        const resultText = generateResultText();
-        if (!resultText) {
-            alert('Сначала рассчитайте стоимость.');
-            return;
-        }
-
-        // Проверяем авторизацию
-        if (!isAuth) {
-            const userChoice = confirm(
-                'Вы не авторизованы в ВК. Хотите войти, чтобы отправить заявку через сообщения?\n\n' +
-                'Нажмите "ОК" — войти и отправить заявку.\n' +
-                'Нажмите "Отмена" — скопировать результат и отправить позже.'
-            );
-            if (userChoice) {
-                if (typeof vkBridge !== 'undefined') {
-                    vkBridge.send('VKWebAppGetAuthToken', { app_id: 54661184, scope: '' })
-                        .then(() => {
-                            return checkAuth();
-                        })
-                        .then(() => {
-                            if (isAuth) {
-                                document.getElementById('authStatus').style.display = 'none';
-                                sendOrderMessage(resultText);
-                            } else {
-                                alert('Не удалось войти. Попробуйте ещё раз или скопируйте результат.');
-                            }
-                        })
-                        .catch(err => {
-                            console.error('Ошибка авторизации:', err);
-                            alert('Не удалось войти. Попробуйте ещё раз или скопируйте результат.');
-                        });
-                } else {
-                    alert('Функция доступна только внутри ВКонтакте.');
-                }
-            } else {
-                copyTextFallback(resultText);
-            }
-            return;
-        }
-
-        // Если авторизован, отправляем
-        sendOrderMessage(resultText);
-    });
-
     // --------------------------------------------------------------
-    // 10. КНОПКА ВХОДА
+    // 10. КНОПКА ВХОДА (оставлена для авторизации, если нужна для "Поделиться")
     // --------------------------------------------------------------
     document.getElementById('loginBtn').addEventListener('click', function() {
         if (typeof vkBridge !== 'undefined') {
