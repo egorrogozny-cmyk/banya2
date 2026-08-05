@@ -491,7 +491,8 @@
 
 <script>
 // ============================================================
-// ФИНАЛЬНЫЙ КОД – БЕЗ КНОПКИ «ОТПРАВИТЬ ЗАЯВКУ»
+// ОБНОВЛЁННЫЙ РАСЧЁТ: наценка 10% на всю сумму (база + опции)
+// БЕЗ УПОМИНАНИЯ НАЦЕНКИ В ИТОГАХ
 // ============================================================
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -515,7 +516,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // --------------------------------------------------------------
-    // 2. ДАННЫЕ
+    // 2. ДАННЫЕ (без изменений)
     // --------------------------------------------------------------
     const basePrices = {
         "ПАР_2х3": 145000,
@@ -929,6 +930,7 @@ document.addEventListener('DOMContentLoaded', function() {
         container.appendChild(groupCheck);
     }
 
+    // ===== ИЗМЕНЁННЫЙ РАСЧЁТ =====
     function calculateAndShowResult() {
         if (!state.series || !state.size) {
             alert('Пожалуйста, выберите серию и размер бани.');
@@ -936,8 +938,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         const key = state.series + '_' + state.size;
-        const base = basePrices[key] || 0;
-        const baseWithMarkup = base * 1.1;
+        const base = basePrices[key] || 0;  // базовая цена (без наценки)
 
         let radioSum = 0;
         const selectedRadioNames = [];
@@ -974,7 +975,8 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
 
-        const total = baseWithMarkup + radioSum + checkboxSum;
+        // Наценка 10% на всю сумму (база + опции)
+        const total = (base + radioSum + checkboxSum) * 1.1;
 
         const resultBox = document.getElementById('resultBox');
         let optionsHtml = '';
@@ -988,7 +990,7 @@ document.addEventListener('DOMContentLoaded', function() {
         resultBox.innerHTML = `
             <div class="result-row"><span class="label">Серия</span><span class="value">${state.series}</span></div>
             <div class="result-row"><span class="label">Размер</span><span class="value">${state.size}</span></div>
-            <div class="result-row"><span class="label">Стоимость бани</span><span class="value">${Math.round(baseWithMarkup).toLocaleString()} ₽</span></div>
+            <div class="result-row"><span class="label">Стоимость бани</span><span class="value">${Math.round(base).toLocaleString()} ₽</span></div>
             <div style="margin-top:12px; font-weight:600; font-size:18px;">Дополнительные опции:</div>
             <div class="selected-options-list">${optionsHtml}</div>
             <div class="result-row" style="border-top:1px solid #ddd; margin-top:10px; padding-top:10px;">
@@ -1002,11 +1004,11 @@ document.addEventListener('DOMContentLoaded', function() {
         `;
     }
 
+    // ===== ОБНОВЛЁННАЯ ГЕНЕРАЦИЯ ТЕКСТА ДЛЯ ПОДЕЛИТЬСЯ И КОПИРОВАНИЯ =====
     function generateResultText() {
         if (!state.series || !state.size) return '';
         const key = state.series + '_' + state.size;
         const base = basePrices[key] || 0;
-        const baseWithMarkup = base * 1.1;
         let radioText = '', checkboxText = '';
         let radioSum = 0, checkboxSum = 0;
 
@@ -1038,10 +1040,11 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
 
-        const total = baseWithMarkup + radioSum + checkboxSum;
+        const optionsSum = radioSum + checkboxSum;
+        const total = (base + optionsSum) * 1.1;
         let optionsText = radioText + checkboxText;
         if (!optionsText) optionsText = 'не выбраны';
-        return `Серия: ${state.series}\nРазмер: ${state.size}\nСтоимость бани: ${Math.round(baseWithMarkup).toLocaleString()} ₽\nДополнительные опции:\n${optionsText}\nИтого: ${Math.round(total).toLocaleString()} ₽`;
+        return `Серия: ${state.series}\nРазмер: ${state.size}\nСтоимость бани: ${Math.round(base).toLocaleString()} ₽\nДополнительные опции:\n${optionsText}\nИтого: ${Math.round(total).toLocaleString()} ₽`;
     }
 
     // Вспомогательная функция для копирования (fallback)
