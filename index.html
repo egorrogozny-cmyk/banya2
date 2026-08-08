@@ -491,8 +491,7 @@
 
 <script>
 // ============================================================
-// ОБНОВЛЁННЫЙ РАСЧЁТ: наценка 10% на всю сумму (база + опции)
-// БЕЗ УПОМИНАНИЯ НАЦЕНКИ В ИТОГАХ
+// ИСПРАВЛЕННЫЙ РАСЧЁТ: стоимость опций отображается с наценкой 10%
 // ============================================================
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -516,7 +515,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // --------------------------------------------------------------
-    // 2. ДАННЫЕ (без изменений)
+    // 2. ДАННЫЕ
     // --------------------------------------------------------------
     const basePrices = {
         "ПАР_2х3": 145000,
@@ -930,7 +929,7 @@ document.addEventListener('DOMContentLoaded', function() {
         container.appendChild(groupCheck);
     }
 
-    // ===== ИЗМЕНЁННЫЙ РАСЧЁТ =====
+    // ===== ИЗМЕНЁННЫЙ РАСЧЁТ: стоимость опций отображается с наценкой 10% =====
     function calculateAndShowResult() {
         if (!state.series || !state.size) {
             alert('Пожалуйста, выберите серию и размер бани.');
@@ -975,7 +974,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
 
-        // Наценка 10% на всю сумму (база + опции)
         const total = (base + radioSum + checkboxSum) * 1.1;
 
         const resultBox = document.getElementById('resultBox');
@@ -987,6 +985,9 @@ document.addEventListener('DOMContentLoaded', function() {
             optionsHtml = allSelected.map(name => `<span>${name}</span>`).join(' ');
         }
 
+        // Стоимость опций с наценкой 10%
+        const optionsWithMarkup = (radioSum + checkboxSum) * 1.1;
+
         resultBox.innerHTML = `
             <div class="result-row"><span class="label">Серия</span><span class="value">${state.series}</span></div>
             <div class="result-row"><span class="label">Размер</span><span class="value">${state.size}</span></div>
@@ -995,7 +996,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <div class="selected-options-list">${optionsHtml}</div>
             <div class="result-row" style="border-top:1px solid #ddd; margin-top:10px; padding-top:10px;">
                 <span class="label">Стоимость опций</span>
-                <span class="value">${Math.round(radioSum + checkboxSum).toLocaleString()} ₽</span>
+                <span class="value">${Math.round(optionsWithMarkup).toLocaleString()} ₽</span>
             </div>
             <div class="result-row total">
                 <span class="label">Итого</span>
@@ -1004,7 +1005,7 @@ document.addEventListener('DOMContentLoaded', function() {
         `;
     }
 
-    // ===== ОБНОВЛЁННАЯ ГЕНЕРАЦИЯ ТЕКСТА ДЛЯ ПОДЕЛИТЬСЯ И КОПИРОВАНИЯ =====
+    // ===== ГЕНЕРАЦИЯ ТЕКСТА (без изменений, но опции в тексте показываются без наценки) =====
     function generateResultText() {
         if (!state.series || !state.size) return '';
         const key = state.series + '_' + state.size;
