@@ -6,7 +6,7 @@
     <title>Калькулятор бани</title>
     <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
     <style>
-        /* ===== СТИЛИ (без изменений) ===== */
+        /* ===== СТИЛИ ===== */
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -69,6 +69,10 @@
             gap: 16px;
             margin-bottom: 12px;
             flex-wrap: wrap;
+        }
+        .logo-block a {
+            text-decoration: none;
+            display: inline-block;
         }
         .logo-text {
             background: #FFCC00;
@@ -406,8 +410,10 @@
 <!-- ОСНОВНОЙ КОНТЕНТ -->
 <div class="container" id="app" style="display:none;">
     <div class="logo-block">
-        <div class="logo-text">Хутор</div>
-        <div class="logo-sub">БАНИ · БЫТОВКИ · ТУАЛЕТЫ</div>
+        <a href="https://vk.com/hutor21" target="_blank">
+            <div class="logo-text">Хутор</div>
+            <div class="logo-sub">БАНИ · БЫТОВКИ · ТУАЛЕТЫ</div>
+        </a>
     </div>
 
     <h1><span>🧮 Баня</span> Калькулятор</h1>
@@ -491,7 +497,7 @@
 
 <script>
 // ============================================================
-// ИСПРАВЛЕННЫЙ РАСЧЁТ: стоимость опций отображается с наценкой 10%
+// ФИНАЛЬНЫЙ КОД – С РАЗДЕЛЁННЫМИ ДВЕРЯМИ, НАЦЕНКОЙ 10% НА ВСЁ, ОБНОВЛЁННЫМ ФОРМАТОМ КОПИРОВАНИЯ
 // ============================================================
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -929,7 +935,7 @@ document.addEventListener('DOMContentLoaded', function() {
         container.appendChild(groupCheck);
     }
 
-    // ===== ИЗМЕНЁННЫЙ РАСЧЁТ: стоимость опций отображается с наценкой 10% =====
+    // ===== РАСЧЁТ =====
     function calculateAndShowResult() {
         if (!state.series || !state.size) {
             alert('Пожалуйста, выберите серию и размер бани.');
@@ -974,7 +980,9 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
 
+        // Наценка 10% на всю сумму (база + опции)
         const total = (base + radioSum + checkboxSum) * 1.1;
+        const optionsWithMarkup = (radioSum + checkboxSum) * 1.1;
 
         const resultBox = document.getElementById('resultBox');
         let optionsHtml = '';
@@ -984,9 +992,6 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             optionsHtml = allSelected.map(name => `<span>${name}</span>`).join(' ');
         }
-
-        // Стоимость опций с наценкой 10%
-        const optionsWithMarkup = (radioSum + checkboxSum) * 1.1;
 
         resultBox.innerHTML = `
             <div class="result-row"><span class="label">Серия</span><span class="value">${state.series}</span></div>
@@ -1005,7 +1010,7 @@ document.addEventListener('DOMContentLoaded', function() {
         `;
     }
 
-    // ===== ГЕНЕРАЦИЯ ТЕКСТА (без изменений, но опции в тексте показываются без наценки) =====
+    // ===== НОВЫЙ ФОРМАТ ДЛЯ КОПИРОВАНИЯ И ПОДЕЛИТЬСЯ =====
     function generateResultText() {
         if (!state.series || !state.size) return '';
         const key = state.series + '_' + state.size;
@@ -1013,42 +1018,51 @@ document.addEventListener('DOMContentLoaded', function() {
         let radioText = '', checkboxText = '';
         let radioSum = 0, checkboxSum = 0;
 
+        // Радио-опции
         radioCategories.forEach(cat => {
             const selectedName = state.radioSelections[cat.id];
             const opt = cat.options.find(o => o.name === selectedName);
-            if (opt && opt.key) {
-                let price = 0;
-                if (opt.key === 'Бак 60 л (замена)') {
-                    price = fixedOptions['Бак 60 л (замена)'] || 1600;
+            if (opt) {
+                if (opt.key) {
+                    let price = 0;
+                    if (opt.key === 'Бак 60 л (замена)') {
+                        price = fixedOptions['Бак 60 л (замена)'] || 1600;
+                    } else {
+                        price = sizeDependentOptions[key]?.[opt.key] || fixedOptions[opt.key] || 0;
+                    }
+                    radioSum += price;
+                    radioText += `${opt.name}\n`;
                 } else {
-                    price = sizeDependentOptions[key]?.[opt.key] || fixedOptions[opt.key] || 0;
+                    radioText += `${opt.name}\n`;
                 }
-                radioSum += price;
-                radioText += `${opt.name} — ${price.toLocaleString()} ₽\n`;
-            } else if (opt && opt.isBase) {
-                radioText += `${opt.name} (базовая)\n`;
             }
         });
 
+        // Чекбоксы
         state.checkboxSelections.forEach(itemName => {
             const found = checkboxItems.find(it => it.name === itemName);
-            if (found && found.key) {
-                const price = sizeDependentOptions[key]?.[found.key] || fixedOptions[found.key] || 0;
-                checkboxSum += price;
-                checkboxText += `${found.name} — ${price.toLocaleString()} ₽\n`;
-            } else if (found) {
-                checkboxText += `${found.name} (базовая)\n`;
+            if (found) {
+                if (found.key) {
+                    const price = sizeDependentOptions[key]?.[found.key] || fixedOptions[found.key] || 0;
+                    checkboxSum += price;
+                    checkboxText += `${found.name}\n`;
+                } else {
+                    checkboxText += `${found.name}\n`;
+                }
             }
         });
 
         const optionsSum = radioSum + checkboxSum;
+        const optionsWithMarkup = optionsSum * 1.1;
         const total = (base + optionsSum) * 1.1;
+
         let optionsText = radioText + checkboxText;
         if (!optionsText) optionsText = 'не выбраны';
-        return `Серия: ${state.series}\nРазмер: ${state.size}\nСтоимость бани: ${Math.round(base).toLocaleString()} ₽\nДополнительные опции:\n${optionsText}\nИтого: ${Math.round(total).toLocaleString()} ₽`;
+
+        return `Серия: ${state.series}\nРазмер: ${state.size}\nСтоимость бани: ${Math.round(base).toLocaleString()} ₽\nДополнительные опции:\n${optionsText}\nОбщая стоимость опций: ${Math.round(optionsWithMarkup).toLocaleString()} ₽\nИтого: ${Math.round(total).toLocaleString()} ₽`;
     }
 
-    // Вспомогательная функция для копирования (fallback)
+    // Вспомогательная функция для копирования
     function copyTextFallback(text) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text)
@@ -1056,7 +1070,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     alert('✅ Результат скопирован в буфер обмена!');
                 })
                 .catch(() => {
-                    // fallback через textarea
                     const textarea = document.createElement('textarea');
                     textarea.value = text;
                     document.body.appendChild(textarea);
@@ -1070,7 +1083,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     document.body.removeChild(textarea);
                 });
         } else {
-            // старые браузеры
             const textarea = document.createElement('textarea');
             textarea.value = text;
             document.body.appendChild(textarea);
@@ -1237,7 +1249,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // --------------------------------------------------------------
-    // 10. КНОПКА ВХОДА (оставлена для авторизации, если нужна для "Поделиться")
+    // 10. КНОПКА ВХОДА
     // --------------------------------------------------------------
     document.getElementById('loginBtn').addEventListener('click', function() {
         if (typeof vkBridge !== 'undefined') {
