@@ -62,7 +62,6 @@
             margin: 0 auto;
             position: relative;
         }
-        /* Логотип – по центру, с отступом снизу */
         .logo-block {
             display: flex;
             flex-direction: column;
@@ -411,7 +410,6 @@
 
 <!-- ОСНОВНОЙ КОНТЕНТ -->
 <div class="container" id="app" style="display:none;">
-    <!-- Логотип – по центру, с отступом -->
     <div class="logo-block">
         <a href="https://vk.com/hutor21" target="_blank">
             <div class="logo-text">Хутор</div>
@@ -500,12 +498,18 @@
 
 <script>
 // ============================================================
-// ФИНАЛЬНЫЙ КОД – С ЦЕНТРИРОВАННЫМ ЛОГОТИПОМ И ЦЕНОЙ БАНИ С НАЦЕНКОЙ
+// НАЦЕНКИ: баня +15%, доп. услуги +10%
+// Исключение: "ПАР_2х4" — без наценки, цена фиксирована 185000
 // ============================================================
+
+const MARKUP_BASE = 1.15;     // наценка на баню (15%)
+const MARKUP_OPTIONS = 1.10;  // наценка на доп. услуги (10%)
+
+// Ключи, к которым НЕ применяется наценка на баню (цена фиксирована)
+const NO_BASE_MARKUP = ['ПАР_2х4'];
 
 document.addEventListener('DOMContentLoaded', function() {
 
-    // Инициализация VK Bridge
     if (typeof vkBridge !== 'undefined') {
         console.log('🔵 VK Bridge обнаружен, отправляем VKWebAppInit...');
         vkBridge.send('VKWebAppInit', {})
@@ -528,7 +532,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // --------------------------------------------------------------
     const basePrices = {
         "ПАР_2х3": 145000,
-        "ПАР_2х4": 160000,
+        "ПАР_2х4": 185000,
         "ПАР_2х5": 185000,
         "ПАР_2х6": 220000,
         "ПАР_2,4х4": 190000,
@@ -736,7 +740,6 @@ document.addEventListener('DOMContentLoaded', function() {
         },
     };
 
-    // ===== РАЗДЕЛЯЕМ КАТЕГОРИЮ "ДВЕРИ" НА ДВЕ =====
     const radioCategories = [
         {
             id: 'exterior',
@@ -778,7 +781,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 { name: 'Печь ПБ-33 (замена)', key: 'Печь ПБ-33 (замена)' }
             ]
         },
-        // Входная дверь
         {
             id: 'entrance_door',
             title: 'Входная дверь',
@@ -789,7 +791,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 { name: 'Дверь металлическая (замена)', key: 'Дверь металлическая (замена)' }
             ]
         },
-        // Дверь в парную
         {
             id: 'sauna_door',
             title: 'Дверь в парную',
@@ -819,9 +820,6 @@ document.addEventListener('DOMContentLoaded', function() {
         { name: 'Лавка и скамейка в парилке (доп. опция)', key: 'Лавка и скамейка в парилке (доп. опция)' }
     ];
 
-    // --------------------------------------------------------------
-    // 3. СОСТОЯНИЕ
-    // --------------------------------------------------------------
     let state = {
         series: null,
         size: null,
@@ -831,13 +829,17 @@ document.addEventListener('DOMContentLoaded', function() {
     let isAuth = false;
     let isOptionsRendered = false;
 
-    // --------------------------------------------------------------
-    // 4. ФУНКЦИИ
-    // --------------------------------------------------------------
+    // Применяем наценку на баню с учётом исключений
+    function applyBaseMarkup(base, key) {
+        if (NO_BASE_MARKUP.includes(key)) {
+            return base; // без наценки
+        }
+        return base * MARKUP_BASE;
+    }
+
     function goStep(step) {
         document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
         document.querySelector(`.step[data-step="${step}"]`).classList.add('active');
-
         if (step === 3 && !isOptionsRendered) {
             renderOptions();
             isOptionsRendered = true;
@@ -938,7 +940,6 @@ document.addEventListener('DOMContentLoaded', function() {
         container.appendChild(groupCheck);
     }
 
-    // ===== РАСЧЁТ =====
     function calculateAndShowResult() {
         if (!state.series || !state.size) {
             alert('Пожалуйста, выберите серию и размер бани.');
@@ -946,7 +947,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         const key = state.series + '_' + state.size;
-        const base = basePrices[key] || 0;  // базовая цена (без наценки)
+        const base = basePrices[key] || 0;
 
         let radioSum = 0;
         const selectedRadioNames = [];
@@ -962,9 +963,15 @@ document.addEventListener('DOMContentLoaded', function() {
                     price = sizeDependentOptions[key]?.[opt.key] || fixedOptions[opt.key] || 0;
                 }
                 radioSum += price;
-                selectedRadioNames.push(`${opt.name}`);
+                let label = opt.name;
+                if (cat.id === 'entrance_door') label = `Входная дверь: ${opt.name}`;
+                else if (cat.id === 'sauna_door') label = `Дверь в парную: ${opt.name}`;
+                selectedRadioNames.push(label);
             } else if (opt && opt.isBase) {
-                selectedRadioNames.push(`${opt.name}`);
+                let label = opt.name;
+                if (cat.id === 'entrance_door') label = `Входная дверь: ${opt.name}`;
+                else if (cat.id === 'sauna_door') label = `Дверь в парную: ${opt.name}`;
+                selectedRadioNames.push(label);
             } else {
                 selectedRadioNames.push('(не выбрано)');
             }
@@ -983,10 +990,12 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
 
-        // Наценка 10% на всю сумму (база + опции)
-        const total = (base + radioSum + checkboxSum) * 1.1;
-        const optionsWithMarkup = (radioSum + checkboxSum) * 1.1;
-        const baseWithMarkup = base * 1.1; // цена бани с наценкой
+        const optionsSum = radioSum + checkboxSum;
+        const baseWithMarkup = applyBaseMarkup(base, key);
+        const optionsWithMarkup = optionsSum * MARKUP_OPTIONS;
+        const total = baseWithMarkup + optionsWithMarkup;
+
+        const seriesDisplay = state.series === 'ПАР' ? 'ПАР (односкатная)' : 'МЕГАПАР (двускатная)';
 
         const resultBox = document.getElementById('resultBox');
         let optionsHtml = '';
@@ -998,7 +1007,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         resultBox.innerHTML = `
-            <div class="result-row"><span class="label">Серия</span><span class="value">${state.series}</span></div>
+            <div class="result-row"><span class="label">Серия</span><span class="value">${seriesDisplay}</span></div>
             <div class="result-row"><span class="label">Размер</span><span class="value">${state.size}</span></div>
             <div class="result-row"><span class="label">Стоимость бани</span><span class="value">${Math.round(baseWithMarkup).toLocaleString()} ₽</span></div>
             <div style="margin-top:12px; font-weight:600; font-size:18px;">Дополнительные опции:</div>
@@ -1014,7 +1023,6 @@ document.addEventListener('DOMContentLoaded', function() {
         `;
     }
 
-    // ===== НОВЫЙ ФОРМАТ ДЛЯ КОПИРОВАНИЯ И ПОДЕЛИТЬСЯ =====
     function generateResultText() {
         if (!state.series || !state.size) return '';
         const key = state.series + '_' + state.size;
@@ -1022,11 +1030,13 @@ document.addEventListener('DOMContentLoaded', function() {
         let radioText = '', checkboxText = '';
         let radioSum = 0, checkboxSum = 0;
 
-        // Радио-опции
         radioCategories.forEach(cat => {
             const selectedName = state.radioSelections[cat.id];
             const opt = cat.options.find(o => o.name === selectedName);
             if (opt) {
+                let label = opt.name;
+                if (cat.id === 'entrance_door') label = `Входная дверь: ${opt.name}`;
+                else if (cat.id === 'sauna_door') label = `Дверь в парную: ${opt.name}`;
                 if (opt.key) {
                     let price = 0;
                     if (opt.key === 'Бак 60 л (замена)') {
@@ -1035,14 +1045,13 @@ document.addEventListener('DOMContentLoaded', function() {
                         price = sizeDependentOptions[key]?.[opt.key] || fixedOptions[opt.key] || 0;
                     }
                     radioSum += price;
-                    radioText += `${opt.name}\n`;
+                    radioText += `${label}\n`;
                 } else {
-                    radioText += `${opt.name}\n`;
+                    radioText += `${label}\n`;
                 }
             }
         });
 
-        // Чекбоксы
         state.checkboxSelections.forEach(itemName => {
             const found = checkboxItems.find(it => it.name === itemName);
             if (found) {
@@ -1057,17 +1066,17 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         const optionsSum = radioSum + checkboxSum;
-        const optionsWithMarkup = optionsSum * 1.1;
-        const total = (base + optionsSum) * 1.1;
-        const baseWithMarkup = base * 1.1;
+        const baseWithMarkup = applyBaseMarkup(base, key);
+        const optionsWithMarkup = optionsSum * MARKUP_OPTIONS;
+        const total = baseWithMarkup + optionsWithMarkup;
+        const seriesDisplay = state.series === 'ПАР' ? 'ПАР (односкатная)' : 'МЕГАПАР (двускатная)';
 
         let optionsText = radioText + checkboxText;
         if (!optionsText) optionsText = 'не выбраны';
 
-        return `Серия: ${state.series}\nРазмер: ${state.size}\nСтоимость бани: ${Math.round(baseWithMarkup).toLocaleString()} ₽\nДополнительные опции:\n${optionsText}\nОбщая стоимость опций: ${Math.round(optionsWithMarkup).toLocaleString()} ₽\nИтого: ${Math.round(total).toLocaleString()} ₽`;
+        return `Серия: ${seriesDisplay}\nРазмер: ${state.size}\nСтоимость бани: ${Math.round(baseWithMarkup).toLocaleString()} ₽\nДополнительные опции:\n${optionsText}\nОбщая стоимость опций: ${Math.round(optionsWithMarkup).toLocaleString()} ₽\nИтого: ${Math.round(total).toLocaleString()} ₽`;
     }
 
-    // Вспомогательная функция для копирования
     function copyTextFallback(text) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text)
@@ -1117,9 +1126,6 @@ document.addEventListener('DOMContentLoaded', function() {
         goStep(1);
     }
 
-    // --------------------------------------------------------------
-    // 5. АВТОРИЗАЦИЯ
-    // --------------------------------------------------------------
     function checkAuth() {
         if (typeof vkBridge === 'undefined') {
             isAuth = false;
@@ -1145,18 +1151,12 @@ document.addEventListener('DOMContentLoaded', function() {
             });
     }
 
-    // --------------------------------------------------------------
-    // 6. ОБРАБОТЧИК ДИСКЛЕЙМЕРА
-    // --------------------------------------------------------------
     document.getElementById('acceptDisclaimer').addEventListener('click', function() {
         document.getElementById('disclaimerOverlay').style.display = 'none';
         document.getElementById('app').style.display = 'block';
         goStep(1);
     });
 
-    // --------------------------------------------------------------
-    // 7. ОБРАБОТЧИКИ ШАГОВ
-    // --------------------------------------------------------------
     document.querySelectorAll('input[name="series"]').forEach(radio => {
         radio.addEventListener('change', function() {
             state.series = this.value;
@@ -1206,9 +1206,6 @@ document.addEventListener('DOMContentLoaded', function() {
         goStep(4);
     });
 
-    // --------------------------------------------------------------
-    // 8. КНОПКИ "НАЗАД" И "НАЧАТЬ ЗАНОВО"
-    // --------------------------------------------------------------
     document.getElementById('backToStep1').addEventListener('click', function() {
         goStep(1);
     });
@@ -1225,9 +1222,6 @@ document.addEventListener('DOMContentLoaded', function() {
         resetQuiz();
     });
 
-    // --------------------------------------------------------------
-    // 9. КНОПКИ "ПОДЕЛИТЬСЯ" И "СКОПИРОВАТЬ РЕЗУЛЬТАТ"
-    // --------------------------------------------------------------
     document.getElementById('shareBtn').addEventListener('click', function() {
         const resultText = generateResultText();
         if (!resultText) return;
@@ -1253,9 +1247,6 @@ document.addEventListener('DOMContentLoaded', function() {
         copyTextFallback(resultText);
     });
 
-    // --------------------------------------------------------------
-    // 10. КНОПКА ВХОДА
-    // --------------------------------------------------------------
     document.getElementById('loginBtn').addEventListener('click', function() {
         if (typeof vkBridge !== 'undefined') {
             vkBridge.send('VKWebAppGetAuthToken', { app_id: 54661184, scope: '' })
